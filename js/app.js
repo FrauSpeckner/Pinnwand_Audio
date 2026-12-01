@@ -140,10 +140,19 @@
       cm ? el('span', { class: 'stat', 'aria-label': `${cm} Kommentare`, html: ICON2.chat + `<span aria-hidden="true">${cm}</span>` }) : null);
   }
 
+  const kids = () => Store.USERS.filter(u => u.role !== 'Lehrkraft');
+  const doneBy = (card, id) => card.recordings.some(x => x.user === id);
+  function subStat(card) {
+    if (!card.submit) return null;
+    const m = me(), n = kids().filter(u => doneBy(card, u.id)).length;
+    const txt = isTeacher() ? `Abgabe ${n}/${kids().length}` : doneBy(card, m.id) ? '✔ Abgegeben' : 'Abgabe offen';
+    return el('span', { class: 'stat sub' + (!isTeacher() && doneBy(card, m.id) ? ' done' : ''), text: txt });
+  }
+
   function cardEl(col, card) {
     const open = el('button', { class: 'card-open', type: 'button', 'data-card': card.id, onclick: () => openPanel(card.id) },
       el('span', { class: 'card-title', text: card.title || 'Ohne Titel' }),
-      el('span', { class: 'card-meta' }, authorChip(card), badge(card), stats(card)));
+      el('span', { class: 'card-meta' }, authorChip(card), badge(card), subStat(card), stats(card)));
     const more = el('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `Menü für Karte ${card.title || 'Ohne Titel'}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: ICON.dots });
     more.onclick = () => menu(more, [
       { label: 'Öffnen', fn: () => openPanel(card.id) },
@@ -263,13 +272,17 @@
     const paintDesc = () => {
       const t = plain(card.html);
       descBtn.classList.toggle('empty', !t);
-      descBtn.innerHTML = t ? card.html : (canEdit() ? 'Noch keine Beschreibung. Klicke hier, um einen Lesetext zu schreiben.' : 'Keine Beschreibung vorhanden.');
+      descBtn.innerHTML = t ? card.html : (canEdit() ? 'Noch keine Beschreibung. Klicke hier, um Auftrag oder Lesetext zu schreiben.' : 'Keine Beschreibung vorhanden.');
     };
     paintDesc();
     const openDesc = () => openDescription(card, descBtn, paintDesc);
     descBtn.onclick = openDesc;
     const infoBtn = el('button', { class: 'info-btn', type: 'button', 'aria-label': canEdit() ? 'Beschreibung lesen und bearbeiten' : 'Beschreibung lesen', title: 'Beschreibung', text: 'i', onclick: openDesc });
     const interact = el('div', { class: 'interact' });
+    const subSw = el('button', { class: 'switch', type: 'button', role: 'switch', id: 'sw-submit', 'aria-checked': String(!!card.submit), 'aria-labelledby': 'sl-submit' });
+    subSw.onclick = () => { card.submit = !card.submit; Store.save(); renderPanel().then(() => $('#sw-submit')?.focus()); render(); };
+    const subRow = isTeacher() ? el('div', { class: 'setting submit-row' }, el('div', { class: 'grow' }, el('strong', { id: 'sl-submit', text: 'Abgabe aktivieren' }),
+      el('span', { text: 'Schüler/innen sprechen den Auftrag ein und geben ihre Aufnahme mit einem Klick ab.' })), subSw) : null;
 
     panelEl.replaceChildren(
       el('div', { class: 'panel-top' },
@@ -283,7 +296,7 @@
         el('label', { for: 'card-title', class: 'label', text: 'Titel' }), title,
         isTeacher() || card.audio ? el('div', { class: 'label', id: 'media-label', text: 'Medien' }) : null, isTeacher() ? media : null, audioArea,
         el('div', { class: 'label-row' }, el('span', { class: 'label', text: 'Beschreibung' }), infoBtn), descBtn,
-        interact),
+        subRow, interact),
       el('div', { class: 'panel-foot' }, el('button', { class: 'btn', type: 'button', text: 'Schließen', onclick: () => closePanel() })));
     panelEl.setAttribute('role', 'complementary');
     panelEl.setAttribute('aria-label', 'Karte bearbeiten');
@@ -303,26 +316,26 @@
     const edit = canEdit();
     let body, ed;
     if (edit) {
-      ed = el('div', { id: 'card-body', class: 'editor-body', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Lesetext', html: card.html });
+      ed = el('div', { id: 'card-body', class: 'editor-body', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Auftrag oder Lesetext', html: card.html });
       ed.oninput = () => { card.html = ed.innerHTML; Store.save(); };
       body = el('div', {},
-        el('p', { class: 'muted', text: 'Dieser Text wird Schülerinnen und Schülern beim Öffnen der Karte als Lesetext angezeigt.' }),
+        el('p', { class: 'muted', text: 'Dieser Text (Auftrag oder Lesetext) wird den Schülerinnen und Schülern angezeigt, auch beim Aufnehmen.' }),
         el('div', { class: 'editor', style: 'margin-top:12px' },
           el('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Textformatierung' },
             [['bold', '<b>B</b>', 'Fett'], ['italic', '<i>I</i>', 'Kursiv'], ['underline', '<u>U</u>', 'Unterstrichen'], ['insertUnorderedList', '• Liste', 'Aufzählung'], ['insertOrderedList', '1. Liste', 'Nummerierte Liste']]
               .map(([cmd, h, l]) => el('button', { type: 'button', class: 'tb', 'aria-label': l, title: l, html: h, onmousedown: e => e.preventDefault(), onclick: () => { document.execCommand(cmd); ed.focus(); } }))),
           ed));
     } else {
-      body = el('div', { class: 'reading', tabindex: '0', 'aria-label': 'Lesetext', html: plain(card.html) ? card.html : '<p>Keine Beschreibung vorhanden.</p>' });
+      body = el('div', { class: 'reading', tabindex: '0', 'aria-label': 'Auftrag', html: plain(card.html) ? card.html : '<p>Keine Beschreibung vorhanden.</p>' });
     }
-    const m = modal({ title: card.title ? `Beschreibung: ${card.title}` : 'Beschreibung', wide: true, body, returnFocus: trigger, onClose: done,
+    const m = modal({ title: card.title ? `Auftrag: ${card.title}` : 'Auftrag / Beschreibung', wide: true, body, returnFocus: trigger, onClose: done,
       footer: el('button', { class: 'btn primary', type: 'button', text: 'Fertig', onclick: () => m.close() }) });
     (ed || body).focus();
   }
 
   function renderRecordings(card, box) {
     const m = me();
-    box.append(el('div', { class: 'label', id: 'rc-label', text: `Einsprechen (${card.recordings.length})` }));
+    box.append(el('div', { class: 'label', id: 'rc-label', text: card.submit ? `Abgaben (${kids().filter(u => doneBy(card, u.id)).length} von ${kids().length})` : `Einsprechen (${card.recordings.length})` }));
     const list = el('ul', { class: 'rec-list', 'aria-labelledby': 'rc-label' });
     box.append(list);
     card.recordings.forEach(async r => {
@@ -335,13 +348,21 @@
         isTeacher() || r.user === m.id ? el('button', { class: 'link-btn', type: 'button', text: 'Löschen', 'aria-label': `Aufnahme von ${u.name} löschen`, onclick: () => { Store.delBlob(r.blobId); card.recordings = card.recordings.filter(x => x !== r); Store.save(); renderInteract(card, box); } }) : null,
         pl.node)));
     });
+    if (isTeacher() && card.submit) {
+      const open = kids().filter(u => !doneBy(card, u.id)).map(u => u.name);
+      if (open.length) box.append(el('p', { class: 'muted', text: 'Noch offen: ' + open.join(', ') }));
+    }
     if (!isTeacher()) {
-      const b = el('button', { class: 'btn primary', type: 'button', id: 'rec-read', html: ICON.audio + '<span>Lesetext einsprechen</span>' });
-      b.onclick = () => Audio_.openDialog({ recordOnly: true, returnFocus: b, readingText: plain(card.html) ? card.html : '',
+      const had = card.submit && doneBy(card, m.id);
+      if (had) box.append(el('div', { class: 'done-note', role: 'status', text: '✔ Super, du hast abgegeben!' }));
+      const b = el('button', { class: 'btn primary big rec-read', type: 'button', id: 'rec-read', html: ICON.audio + `<span>${card.submit ? (had ? 'Nochmal abgeben' : 'Aufnahme abgeben') : 'Einsprechen'}</span>` });
+      b.onclick = () => Audio_.openDialog({ recordOnly: true, submit: !!card.submit, returnFocus: b, readingText: plain(card.html) ? card.html : '',
         onSelect: async res => {
           const id = Store.uid(); await Store.putBlob(id, res.blob);
+          if (card.submit) card.recordings.filter(x => x.user === m.id).forEach(x => Store.delBlob(x.blobId));
+          if (card.submit) card.recordings = card.recordings.filter(x => x.user !== m.id);
           card.recordings.push({ id: Store.uid(), user: m.id, blobId: id, duration: res.duration, ts: Date.now() });
-          Store.save(); renderInteract(card, box); toast('Deine Aufnahme wurde gespeichert.'); document.getElementById('rec-read')?.focus();
+          Store.save(); renderInteract(card, box); render(); toast(card.submit ? 'Abgegeben! 🎉' : 'Deine Aufnahme wurde gespeichert.'); document.getElementById('rec-read')?.focus();
         } });
       box.append(b);
     }

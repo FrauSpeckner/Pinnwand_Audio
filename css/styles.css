@@ -222,7 +222,22 @@ textarea.input { resize: vertical; }
 .reading { line-height: 1.7; font-size: 17px; max-height: 50vh; overflow: auto; padding: 4px 2px; }
 .dialog.with-text { width: min(640px, 100%); }
 .reading-box { text-align: left; border: 1.5px solid var(--gold); background: #fffdf3; border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; }
-.reading-box .reading { max-height: 28vh; font-size: 18px; }
+.reading-box .reading { font-size: 18px; max-height: none; overflow: visible; }
+.dialog.with-text { display: flex; flex-direction: column; overflow: hidden; }
+.dialog.with-text .dialog-head { flex: none; }
+.dialog.with-text .dialog-body { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: auto; }
+.dialog.with-text .reading-box { flex: 0 1 auto; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; }
+.dialog.with-text .rec, .dialog.with-text .options { flex: none; }
+.dialog.kids .reading { font-size: 22px; line-height: 1.6; }
+.dialog.kids .rec-timer { font-size: 44px; }
+.dialog.kids .rec-start { min-height: 72px; font-size: 22px; border-radius: 999px; padding: 14px 40px; }
+.dialog.kids .btn.big { min-height: 64px; font-size: 20px; border-radius: 999px; }
+.dialog.kids .rec-status { font-size: 18px; color: var(--text); }
+.stat.sub { background: var(--gold-light); border-radius: 999px; padding: 1px 8px; color: var(--text); }
+.stat.sub.done { background: #dff3e4; }
+.submit-row { border-top: 1px solid var(--line); margin-top: 16px; border-bottom: 0; }
+.done-note { background: #dff3e4; border-radius: 12px; padding: 12px 14px; font-weight: 700; font-size: 17px; margin-bottom: 12px; }
+.rec-read { width: 100%; min-height: 60px; font-size: 18px; border-radius: 999px; margin-top: 8px; }
 .rec-list { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 10px; }
 .dialog.wide { width: min(680px, 100%); }
 .interact { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }

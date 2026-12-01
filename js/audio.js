@@ -100,7 +100,7 @@ const Audio_ = (() => {
   }
 
   /* ---------- Dialog ---------- */
-  function openDialog({ onSelect, returnFocus, readingText = '', recordOnly = false }) {
+  function openDialog({ onSelect, returnFocus, readingText = '', recordOnly = false, submit = false }) {
     let stream, recorder, chunks = [], audioCtx, raf, timerId;
     let elapsed = 0, startedAt = 0, previewUrl = null, recMime = '';
     let current = null; // aktuelle Ansicht für Aufräumen
@@ -149,10 +149,11 @@ const Audio_ = (() => {
           el('div', {}, el('h2', { id: 'dlg-title', text: title }), subtitle ? el('p', { class: 'muted', text: subtitle }) : null),
           el('button', { class: 'icon-btn close', type: 'button', 'aria-label': 'Dialog schließen', onclick: close })),
         el('div', { class: 'dialog-body' },
-          readingText ? el('div', { class: 'reading-box' }, el('div', { class: 'tiny', id: 'rt-label', text: 'Lesetext' }),
+          readingText ? el('div', { class: 'reading-box' }, el('div', { class: 'tiny', id: 'rt-label', text: 'Auftrag' }),
             el('div', { class: 'reading', tabindex: '0', role: 'region', 'aria-labelledby': 'rt-label', html: readingText })) : null,
           body));
       if (readingText) dlg.classList.add('with-text');
+      dlg.classList.toggle('kids', recordOnly);
       const b = dlg.querySelector('.icon-btn:not(.close)');
       if (b) b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       dlg.querySelector('.close').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -187,7 +188,7 @@ const Audio_ = (() => {
     function viewRecord() {
       const supported = navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder;
       const body = el('div', { class: 'rec' });
-      shell('Audio aufnehmen', readingText ? 'Lies den Text laut vor.' : 'Sprich direkt in dein Mikrofon.', body, { back: !recordOnly });
+      shell(recordOnly ? (submit ? 'Deine Abgabe' : 'Einsprechen') : 'Audio aufnehmen', recordOnly ? 'Lies den Auftrag und drücke den roten Knopf.' : readingText ? 'Löse den Auftrag und sprich in dein Mikrofon.' : 'Sprich direkt in dein Mikrofon.', body, { back: !recordOnly });
 
       if (!supported) {
         body.append(errorBox('Aufnahme wird nicht unterstützt', 'Dein Browser oder diese Verbindung erlaubt keine Mikrofonaufnahme (HTTPS nötig). Du kannst stattdessen eine Datei hochladen.', 'upload', 'Datei hochladen'));
@@ -206,8 +207,8 @@ const Audio_ = (() => {
       const idle = () => {
         elapsed = 0; chunks = []; timer.textContent = '0:00'; bar.style.width = '0%';
         timer.classList.remove('live');
-        status.textContent = 'Bereit zur Aufnahme';
-        const start = btn('primary big rec-start', 'Aufnahme starten', startRec, '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>');
+        status.textContent = recordOnly ? 'Bereit? Dann drück auf den Knopf!' : 'Bereit zur Aufnahme';
+        const start = btn('primary big rec-start', recordOnly ? 'Los geht’s!' : 'Aufnahme starten', startRec, '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>');
         controls.replaceChildren(start); start.focus();
       };
 
@@ -272,7 +273,7 @@ const Audio_ = (() => {
             pause.querySelector('span').textContent = 'Pause';
           }
         }, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>');
-        const stop = btn('danger big', 'Stopp', stopRec, '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>');
+        const stop = btn('danger big', recordOnly ? 'Fertig' : 'Stopp', stopRec, '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>');
         controls.replaceChildren(pause, stop); stop.focus();
       }
 
@@ -291,13 +292,13 @@ const Audio_ = (() => {
         const player = createPlayer(previewUrl, { duration: elapsed, label: 'Vorschau' });
         const stamp = new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         timer.textContent = fmt(elapsed);
-        status.textContent = 'Aufnahme beendet – höre sie dir an.';
+        status.textContent = recordOnly ? 'Super! Hör dir deine Aufnahme an.' : 'Aufnahme beendet – höre sie dir an.';
         bar.style.width = '0%';
         controls.replaceChildren(
           player.node,
           el('div', { class: 'btn-row' },
-            btn('', 'Neu aufnehmen', () => { player.destroy(); cleanupRecording(); idle(); }, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 107 7h-2a5 5 0 11-5-5V5l4 3.5L12 12V9a3 3 0 100 6" fill="none"/><path d="M17.65 6.35A8 8 0 104 12h2a6 6 0 116-6v3l4-4-4-4v3a8 8 0 015.65 2.35z"/></svg>'),
-            btn('primary', 'Übernehmen', () => { player.destroy(); choose({ blob, name: `Aufnahme ${stamp}`, duration: elapsed, mime: recMime, fileName: `aufnahme.${ext}` }); }, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>')));
+            btn('', recordOnly ? 'Nochmal' : 'Neu aufnehmen', () => { player.destroy(); cleanupRecording(); idle(); }, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 107 7h-2a5 5 0 11-5-5V5l4 3.5L12 12V9a3 3 0 100 6" fill="none"/><path d="M17.65 6.35A8 8 0 104 12h2a6 6 0 116-6v3l4-4-4-4v3a8 8 0 015.65 2.35z"/></svg>'),
+            btn('primary big', submit ? 'Abgeben' : recordOnly ? 'Speichern' : 'Übernehmen', () => { player.destroy(); choose({ blob, name: `Aufnahme ${stamp}`, duration: elapsed, mime: recMime, fileName: `aufnahme.${ext}` }); }, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>')));
         $('.play-btn', controls).focus();
       }
 
