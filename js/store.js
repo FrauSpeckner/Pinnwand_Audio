@@ -17,7 +17,7 @@ const Store = (() => {
   try { state = JSON.parse(localStorage.getItem(KEY)) || defaults(); } catch { state = defaults(); }
 
   const USERS = [
-    { id: 't', name: 'Dunja S.', initials: 'DS', role: 'Lehrkraft', color: '#e3c767' },
+    { id: 't', name: 'DS', initials: 'DS', role: 'Lehrkraft', color: '#e3c767' },
     { id: 's1', name: 'Anna M.', initials: 'AM', role: 'Schüler/in', color: '#9fd3c7' },
     { id: 's2', name: 'Ben K.', initials: 'BK', role: 'Schüler/in', color: '#f2a6a0' },
     { id: 's3', name: 'Clara H.', initials: 'CH', role: 'Schüler/in', color: '#b6b9f0' }
