@@ -192,3 +192,50 @@ textarea.input { resize: vertical; }
 }
 @media (max-width: 420px) { .media-row { grid-template-columns: repeat(2, 1fr); } .rec-timer { font-size: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Nutzer, Einstellungen, Interaktion */
+.hdr-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; color: #fff; display: grid; place-items: center; }
+.hdr-btn:hover { background: var(--navy-2); }
+.user-btn { display: flex; align-items: center; gap: 10px; background: var(--navy-2); color: #fff; border: 0; border-radius: 999px; padding: 4px 14px 4px 4px; }
+.user-btn:hover { background: #3a3d63; }
+.user-btn .who { text-align: left; line-height: 1.15; font-size: 13.5px; font-weight: 700; }
+.user-btn .who small { display: block; font-weight: 400; color: #c3c6dd; font-size: 12px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; color: var(--navy); font-weight: 700; display: grid; place-items: center; font-size: 13px; flex: none; }
+.avatar.sm { width: 22px; height: 22px; font-size: 10px; }
+.menu .menu-head { padding: 6px 12px; font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+.menu button.current { font-weight: 700; }
+.menu button .avatar { display: inline-grid; margin-right: 8px; vertical-align: middle; width: 24px; height: 24px; font-size: 11px; }
+.author-row { display: flex; align-items: center; gap: 10px; padding: 10px 18px; background: #f7f7fa; border-bottom: 1px solid var(--line); font-size: 14px; }
+.author-row small { color: var(--muted); }
+.author-row .role { margin-left: auto; font-size: 12px; background: #e7e9f1; border-radius: 999px; padding: 2px 10px; font-weight: 600; }
+.card-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.stat { display: inline-flex; gap: 4px; align-items: center; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.stat svg { width: 14px; height: 14px; }
+.label-row { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; }
+.label-row .label { margin: 0; }
+.info-btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; color: var(--gold-dark); font-weight: 800; font-family: Georgia, serif; font-style: italic; }
+.info-btn:hover { background: var(--gold-light); }
+.desc-preview { width: 100%; text-align: left; border: 1.5px solid var(--line); background: #fafaf7; border-radius: 10px; padding: 10px 12px; min-height: 64px; max-height: 120px; overflow: hidden; color: var(--text); position: relative; }
+.desc-preview:hover { border-color: var(--gold); }
+.desc-preview.empty { color: var(--muted); font-style: italic; }
+.desc-preview p, .desc-preview ul, .desc-preview ol { margin: 0 0 4px; }
+.reading { line-height: 1.7; font-size: 17px; max-height: 50vh; overflow: auto; padding: 4px 2px; }
+.dialog.wide { width: min(680px, 100%); }
+.interact { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+.like-btn { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 700; }
+.like-btn[aria-pressed="true"] { background: #fde8e6; border-color: var(--danger); color: var(--danger); }
+.comments { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 10px; }
+.comment { display: flex; gap: 10px; }
+.comment-body { background: #f1f2f5; border-radius: 10px; padding: 8px 12px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.comment-body b { font-size: 13.5px; } .comment-body small { color: var(--muted); margin-left: 6px; }
+.comment-form { display: flex; gap: 8px; align-items: flex-start; }
+.comment-form textarea { flex: 1; }
+.link-btn { background: none; border: 0; color: var(--danger); font-size: 12.5px; text-decoration: underline; padding: 0 0 0 8px; }
+.notice { background: var(--gold-light); border: 1px solid #d9cb8b; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 12px 0; }
+.locked { text-align: center; padding: 60px 24px; color: var(--muted); max-width: 460px; margin: 0 auto; }
+.locked h2 { color: var(--text); }
+.setting { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.setting:last-of-type { border-bottom: 0; }
+.setting .grow strong { display: block; }
+.setting .grow span { color: var(--muted); font-size: 14px; }
+@media (max-width: 860px) { .user-btn .who { display: none; } .user-btn { padding: 4px; } }

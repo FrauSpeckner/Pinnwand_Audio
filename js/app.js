@@ -16,6 +16,42 @@
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
   };
 
+  const me = () => Store.user();
+  const isTeacher = () => me().role === 'Lehrkraft';
+  const canRead = () => isTeacher() || S.settings.read;
+  const avatar = (u, cls = '') => el('span', { class: 'avatar ' + cls, style: `background:${u.color}`, 'aria-hidden': 'true', text: u.initials });
+  const plain = html => { const d = document.createElement('div'); d.innerHTML = html || ''; return d.textContent.trim(); };
+  const ICON2 = {
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21l-1.5-1.4C5.4 15 2 11.9 2 8.1 2 5 4.4 2.6 7.5 2.6c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1C19.6 2.6 22 5 22 8.1c0 3.800-3.400 6.900-8.500 11.500L12 21z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>'
+  };
+
+  /* ---------- Modal ---------- */
+  function modal({ title, wide, body, footer, returnFocus, onClose }) {
+    const overlay = el('div', { class: 'overlay' });
+    const dlg = el('div', { class: 'dialog' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'm-title' },
+      el('div', { class: 'dialog-head' }, el('div', {}, el('h2', { id: 'm-title', text: title })),
+        el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Dialog schließen', html: ICON.close, onclick: close })),
+      el('div', { class: 'dialog-body' }, body, footer ? el('div', { class: 'btn-row' }, footer) : null));
+    overlay.append(dlg); document.body.append(overlay); document.body.classList.add('modal-open');
+    function close() {
+      document.removeEventListener('keydown', key, true); overlay.remove(); document.body.classList.remove('modal-open');
+      onClose?.(); if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+    }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      if (e.key !== 'Tab') return;
+      const f = [...dlg.querySelectorAll('button, input, textarea, [contenteditable=true], [tabindex]:not([tabindex="-1"])')].filter(n => !n.disabled && n.offsetParent !== null);
+      if (!f.length) return;
+      const a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    }
+    document.addEventListener('keydown', key, true);
+    overlay.addEventListener('mousedown', e => { if (e.target === overlay) close(); });
+    return { dlg, close };
+  }
+
   /* ---------- Status, Toast ---------- */
   Store.onStatus(s => {
     statusEl.textContent = s === 'saving' ? 'Speichern …' : s === 'error' ? 'Speichern fehlgeschlagen (Speicher voll?)' : 'Alle Änderungen wurden gespeichert';
@@ -41,7 +77,7 @@
   function menu(anchor, items) {
     if (openMenu && openMenu.anchor === anchor) return closeMenu();
     closeMenu(false);
-    const node = el('div', { class: 'menu', role: 'menu' }, items.map(it => el('button', { type: 'button', role: 'menuitem', class: it.danger ? 'danger' : '', text: it.label, onclick: () => { closeMenu(false); it.fn(); } })));
+    const node = el('div', { class: 'menu', role: 'menu' }, items.map(it => it.head ? el('div', { class: 'menu-head', role: 'presentation', text: it.head }) : el('button', { type: 'button', role: 'menuitem', class: (it.danger ? 'danger ' : '') + (it.current ? 'current' : ''), onclick: () => { closeMenu(false); it.fn(); } }, it.icon || null, it.label)));
     document.body.append(node);
     const r = anchor.getBoundingClientRect();
     node.style.top = r.bottom + 4 + window.scrollY + 'px';
@@ -74,8 +110,14 @@
 
   function render() {
     $('#board-title').value = S.title;
+    $('#board-title').disabled = !isTeacher();
+    renderUser();
+    if (!canRead()) {
+      boardEl.replaceChildren(el('div', { class: 'locked' }, el('h2', { text: 'Diese Pinnwand ist noch nicht freigegeben' }), el('p', { text: 'Deine Lehrkraft hat die Leserechte für Schülerinnen und Schüler noch nicht aktiviert.' })));
+      return;
+    }
     boardEl.replaceChildren(...S.columns.map(columnEl));
-    boardEl.append(el('div', { class: 'col-add' }, el('button', { class: 'btn gold', type: 'button', id: 'add-col', html: ICON.plus + '<span>Neue Spalte</span>', onclick: addColumn })));
+    if (isTeacher()) boardEl.append(el('div', { class: 'col-add' }, el('button', { class: 'btn gold', type: 'button', id: 'add-col', html: ICON.plus + '<span>Neue Spalte</span>', onclick: addColumn })));
     if (focusAfter) { const t = document.querySelector(focusAfter); if (t) t.focus(); focusAfter = null; }
   }
 
@@ -85,22 +127,35 @@
       el('span', { html: ICON.audio }), el('span', { 'aria-hidden': 'true', text: fmt(card.audio.duration) }));
   }
 
+  function authorChip(card) {
+    const u = Store.userById(card.author);
+    return el('span', { class: 'stat', title: `Erstellt von ${u.name}`, 'aria-label': `Erstellt von ${u.name}` }, avatar(u, 'sm'), el('span', { 'aria-hidden': 'true', text: u.name }));
+  }
+  function stats(card) {
+    const likes = S.settings.likes && card.likes.length, cm = S.settings.comments && card.comments.length;
+    if (!likes && !cm) return null;
+    return el('span', { class: 'card-meta' },
+      likes ? el('span', { class: 'stat', 'aria-label': `${likes} Likes`, html: ICON2.heart + `<span aria-hidden="true">${likes}</span>` }) : null,
+      cm ? el('span', { class: 'stat', 'aria-label': `${cm} Kommentare`, html: ICON2.chat + `<span aria-hidden="true">${cm}</span>` }) : null);
+  }
+
   function cardEl(col, card) {
     const open = el('button', { class: 'card-open', type: 'button', 'data-card': card.id, onclick: () => openPanel(card.id) },
-      el('span', { class: 'card-title', text: card.title || 'Ohne Titel' }), badge(card));
+      el('span', { class: 'card-title', text: card.title || 'Ohne Titel' }),
+      el('span', { class: 'card-meta' }, authorChip(card), badge(card), stats(card)));
     const more = el('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `Menü für Karte ${card.title || 'Ohne Titel'}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: ICON.dots });
     more.onclick = () => menu(more, [
       { label: 'Öffnen', fn: () => openPanel(card.id) },
       { label: 'Löschen', danger: true, fn: () => deleteCard(card.id) }
     ]);
-    return el('li', { class: 'card' + (card.id === activeId ? ' active' : ''), 'aria-current': card.id === activeId ? 'true' : null }, open, more);
+    return el('li', { class: 'card' + (card.id === activeId ? ' active' : ''), 'aria-current': card.id === activeId ? 'true' : null }, open, isTeacher() ? more : null);
   }
 
   function columnEl(col) {
     const h = el('h2', { class: 'col-title', tabindex: 0, role: 'button', 'aria-label': `Spalte ${col.title} umbenennen`, text: col.title });
     const doRename = () => rename(h, col.title, 'col-title-input', v => { col.title = v; Store.save(); focusAfter = `[data-col="${col.id}"] .col-title`; render(); });
-    h.onclick = doRename;
-    h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doRename(); } };
+    if (isTeacher()) { h.onclick = doRename; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doRename(); } }; }
+    else { h.removeAttribute('role'); h.removeAttribute('tabindex'); h.setAttribute('aria-label', col.title); h.style.cursor = 'default'; }
     const more = el('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `Menü für Spalte ${col.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: ICON.dots });
     more.onclick = () => menu(more, [
       { label: 'Umbenennen', fn: doRename },
@@ -108,8 +163,8 @@
     ]);
     const list = el('ul', { class: 'cards', 'aria-label': `Karten in ${col.title}` }, col.cards.map(c => cardEl(col, c)));
     return el('section', { class: 'column', 'data-col': col.id, 'aria-label': `Spalte ${col.title}` },
-      el('div', { class: 'col-head' }, h, more), list,
-      el('button', { class: 'add-card', type: 'button', html: ICON.plus + '<span>Neue Karte</span>', onclick: () => addCard(col) }));
+      el('div', { class: 'col-head' }, h, isTeacher() ? more : null), list,
+      isTeacher() ? el('button', { class: 'add-card', type: 'button', html: ICON.plus + '<span>Neue Karte</span>', onclick: () => addCard(col) }) : null);
   }
 
   function addColumn() {
@@ -124,7 +179,7 @@
     S.columns.splice(S.columns.indexOf(col), 1); Store.save(); render();
   }
   function addCard(col) {
-    const card = { id: Store.uid(), title: '', html: '' };
+    const card = { id: Store.uid(), title: '', html: '', author: me().id, likes: [], comments: [] };
     col.cards.push(card); Store.save(); render(); openPanel(card.id, true);
   }
   function deleteCard(id) {
@@ -167,8 +222,10 @@
     if (returnFocus && id) document.querySelector(`[data-card="${id}"]`)?.focus();
   }
 
+  const canEdit = () => isTeacher() && editMode;
+
   function mediaBtn(icon, label, fn, cls = '') {
-    return el('button', { class: 'media-btn ' + cls, type: 'button', 'aria-label': label, onclick: fn, disabled: !editMode },
+    return el('button', { class: 'media-btn ' + cls, type: 'button', 'aria-label': label, onclick: fn, disabled: !canEdit() },
       el('span', { html: icon }), el('span', { class: 'media-label', text: label }));
   }
 
@@ -176,7 +233,7 @@
     teardownPlayer();
     const f = Store.findCard(activeId); if (!f) return;
     const { col, card } = f;
-    const dis = !editMode;
+    const dis = !canEdit();
 
     const title = el('input', { id: 'card-title', class: 'input', value: card.title, maxlength: 120, placeholder: 'Titel der Karte', disabled: dis });
     title.oninput = () => { card.title = title.value; Store.save(); const t = document.querySelector(`[data-card="${card.id}"] .card-title`); if (t) t.textContent = card.title || 'Ohne Titel'; };
@@ -191,30 +248,102 @@
       mediaBtn(ICON.link, 'Link', () => toast('„Link“ ist in diesem Prototyp nicht klickbar.')),
       (() => { const b = mediaBtn(ICON.audio, 'Audio', () => addAudio(b), 'audio-btn' + (card.audio ? ' has' : '')); if (card.audio) b.setAttribute('aria-label', 'Audio ersetzen'); b.id = 'audio-open'; return b; })());
 
-    const editor = el('div', { class: 'editor' },
-      el('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Textformatierung' },
-        [['bold', '<b>B</b>', 'Fett'], ['italic', '<i>I</i>', 'Kursiv'], ['underline', '<u>U</u>', 'Unterstrichen'], ['insertUnorderedList', '• Liste', 'Aufzählung'], ['insertOrderedList', '1. Liste', 'Nummerierte Liste']]
-          .map(([cmd, h, l]) => el('button', { type: 'button', class: 'tb', 'aria-label': l, title: l, html: h, disabled: dis, onmousedown: e => e.preventDefault(), onclick: () => { document.execCommand(cmd); ed.focus(); } }))),
-      (window.ed = el('div', { id: 'card-body', class: 'editor-body', contenteditable: String(!dis), role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Beschreibung', html: card.html })));
-    const ed = window.ed;
-    ed.oninput = () => { card.html = ed.innerHTML; Store.save(); };
+    const descBtn = el('button', { class: 'desc-preview', type: 'button', id: 'desc-preview', 'aria-label': 'Beschreibung öffnen' });
+    const paintDesc = () => {
+      const t = plain(card.html);
+      descBtn.classList.toggle('empty', !t);
+      descBtn.innerHTML = t ? card.html : (canEdit() ? 'Noch keine Beschreibung. Klicke hier, um einen Lesetext zu schreiben.' : 'Keine Beschreibung vorhanden.');
+    };
+    paintDesc();
+    const openDesc = () => openDescription(card, descBtn, paintDesc);
+    descBtn.onclick = openDesc;
+    const infoBtn = el('button', { class: 'info-btn', type: 'button', 'aria-label': canEdit() ? 'Beschreibung lesen und bearbeiten' : 'Beschreibung lesen', title: 'Beschreibung', text: 'i', onclick: openDesc });
+    const interact = el('div', { class: 'interact' });
 
     panelEl.replaceChildren(
       el('div', { class: 'panel-top' },
         el('button', { id: 'panel-close', class: 'icon-btn', type: 'button', 'aria-label': 'Karte schließen', html: ICON.close, onclick: () => closePanel() }),
         el('div', { class: 'panel-col', text: col.title }),
         el('span', { class: 'spacer' }),
-        el('span', { class: 'switch-label', text: 'Bearbeitungsmodus' }), toggle,
-        el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Karte löschen', html: ICON.trash, onclick: () => deleteCard(card.id) })),
+        isTeacher() ? el('span', { class: 'switch-label', text: 'Bearbeitungsmodus' }) : null, isTeacher() ? toggle : null,
+        isTeacher() ? el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Karte löschen', html: ICON.trash, onclick: () => deleteCard(card.id) }) : null),
+      authorRow(card),
       el('div', { class: 'panel-body' },
         el('label', { for: 'card-title', class: 'label', text: 'Titel' }), title,
-        el('div', { class: 'label', id: 'media-label', text: 'Medien' }), media, audioArea,
-        el('label', { for: 'card-body', class: 'label', text: 'Beschreibung' }), editor),
+        isTeacher() || card.audio ? el('div', { class: 'label', id: 'media-label', text: 'Medien' }) : null, isTeacher() ? media : null, audioArea,
+        el('div', { class: 'label-row' }, el('span', { class: 'label', text: 'Beschreibung' }), infoBtn), descBtn,
+        interact),
       el('div', { class: 'panel-foot' }, el('button', { class: 'btn', type: 'button', text: 'Schließen', onclick: () => closePanel() })));
     panelEl.setAttribute('role', 'complementary');
     panelEl.setAttribute('aria-label', 'Karte bearbeiten');
 
+    renderInteract(card, interact);
     await renderAudio(card, audioArea, dis);
+  }
+
+  function authorRow(card) {
+    const u = Store.userById(card.author), m = me();
+    return el('div', { class: 'author-row' }, avatar(u),
+      el('div', {}, el('div', {}, el('b', { text: u.name })), el('small', { text: `Erstellt von · angemeldet als ${m.name}` })),
+      el('span', { class: 'role', text: u.role }));
+  }
+
+  function openDescription(card, trigger, done) {
+    const edit = canEdit();
+    let body, ed;
+    if (edit) {
+      ed = el('div', { id: 'card-body', class: 'editor-body', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Lesetext', html: card.html });
+      ed.oninput = () => { card.html = ed.innerHTML; Store.save(); };
+      body = el('div', {},
+        el('p', { class: 'muted', text: 'Dieser Text wird Schülerinnen und Schülern beim Öffnen der Karte als Lesetext angezeigt.' }),
+        el('div', { class: 'editor', style: 'margin-top:12px' },
+          el('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Textformatierung' },
+            [['bold', '<b>B</b>', 'Fett'], ['italic', '<i>I</i>', 'Kursiv'], ['underline', '<u>U</u>', 'Unterstrichen'], ['insertUnorderedList', '• Liste', 'Aufzählung'], ['insertOrderedList', '1. Liste', 'Nummerierte Liste']]
+              .map(([cmd, h, l]) => el('button', { type: 'button', class: 'tb', 'aria-label': l, title: l, html: h, onmousedown: e => e.preventDefault(), onclick: () => { document.execCommand(cmd); ed.focus(); } }))),
+          ed));
+    } else {
+      body = el('div', { class: 'reading', tabindex: '0', 'aria-label': 'Lesetext', html: plain(card.html) ? card.html : '<p>Keine Beschreibung vorhanden.</p>' });
+    }
+    const m = modal({ title: card.title ? `Beschreibung: ${card.title}` : 'Beschreibung', wide: true, body, returnFocus: trigger, onClose: done,
+      footer: el('button', { class: 'btn primary', type: 'button', text: 'Fertig', onclick: () => m.close() }) });
+    (ed || body).focus();
+  }
+
+  function renderInteract(card, box) {
+    box.replaceChildren();
+    const { likes, comments } = S.settings;
+    if (!likes && !comments) { box.hidden = true; return; }
+    box.hidden = false;
+    const m = me();
+    if (likes) {
+      const liked = card.likes.includes(m.id);
+      const b = el('button', { class: 'like-btn', type: 'button', 'aria-pressed': String(liked), 'aria-label': `Gefällt mir, ${card.likes.length} Likes`, html: ICON2.heart + `<span>${card.likes.length}</span>` });
+      b.onclick = () => {
+        card.likes = liked ? card.likes.filter(i => i !== m.id) : [...card.likes, m.id];
+        Store.save(); renderInteract(card, box); render(); box.querySelector('.like-btn').focus();
+      };
+      box.append(b);
+    }
+    if (comments) {
+      box.append(el('div', { class: 'label', id: 'cm-label', text: `Kommentare (${card.comments.length})` }));
+      box.append(el('ul', { class: 'comments', 'aria-labelledby': 'cm-label' }, card.comments.map(c => {
+        const u = Store.userById(c.user);
+        return el('li', { class: 'comment' }, avatar(u),
+          el('div', { class: 'comment-body' }, el('b', { text: u.name }), el('small', { text: new Date(c.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }),
+            isTeacher() || c.user === m.id ? el('button', { class: 'link-btn', type: 'button', 'aria-label': 'Kommentar löschen', text: 'Löschen', onclick: () => { card.comments = card.comments.filter(x => x !== c); Store.save(); renderInteract(card, box); render(); } }) : null,
+            el('div', { text: c.text })));
+      })));
+      const ta = el('textarea', { class: 'input', rows: 2, maxlength: 500, 'aria-label': 'Neuer Kommentar', placeholder: `Kommentieren als ${m.name} …` });
+      const send = el('button', { class: 'btn primary', type: 'submit', text: 'Senden' });
+      const form = el('form', { class: 'comment-form' }, ta, send);
+      form.onsubmit = e => {
+        e.preventDefault();
+        const t = ta.value.trim(); if (!t) { ta.focus(); return; }
+        card.comments.push({ id: Store.uid(), user: m.id, text: t, ts: Date.now() });
+        Store.save(); renderInteract(card, box); render(); box.querySelector('textarea').focus();
+      };
+      box.append(form);
+    }
   }
 
   async function renderAudio(card, area, dis) {
@@ -241,7 +370,7 @@
       el('div', { class: 'audio-head' },
         el('span', { class: 'audio-ico', html: ICON.audio }),
         el('div', { class: 'grow' }, el('div', { class: 'tiny', text: a.url ? 'Audio-Link' : a.mime && /webm|mp4|ogg/.test(a.mime) && /^Aufnahme/.test(a.name) ? 'Aufnahme' : 'Audio-Datei' }), caption),
-        el('div', { class: 'audio-actions' },
+        !isTeacher() ? null : el('div', { class: 'audio-actions' },
           el('button', { class: 'btn sm', type: 'button', text: 'Ersetzen', disabled: dis, onclick: ev => addAudio(ev.currentTarget) }),
           el('button', { class: 'btn sm danger-o', type: 'button', text: 'Entfernen', disabled: dis, onclick: () => removeAudio(card) }))),
       src ? (player = Audio_.createPlayer(src, { duration: a.duration, label: a.name })).node : null,
@@ -282,6 +411,48 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && activeId && !document.querySelector('.overlay') && !openMenu) closePanel();
   });
+
+  /* ---------- Nutzer & Einstellungen ---------- */
+  function renderUser() {
+    const u = me(), b = $('#user-btn');
+    b.replaceChildren(avatar(u), el('span', { class: 'who' }, u.name, el('small', { text: u.role })));
+    b.setAttribute('aria-label', `Angemeldet als ${u.name}, ${u.role}. Ansicht wechseln`);
+    $('#settings-btn').hidden = !isTeacher();
+  }
+  $('#user-btn').onclick = e => {
+    const b = e.currentTarget;
+    menu(b, [{ head: 'Ansicht wechseln (Demo)' }, ...Store.USERS.map(u => ({
+      label: `${u.name} · ${u.role}`, icon: avatar(u), current: u.id === me().id,
+      fn: () => {
+        Store.setUser(u.id); editMode = true;
+        if (activeId && !canRead()) closePanel(false);
+        render(); if (activeId) renderPanel();
+        toast(`Ansicht: ${u.name} (${u.role})`); $('#user-btn').focus();
+      }
+    }))]);
+  };
+
+  $('#settings-btn').onclick = e => {
+    const trigger = e.currentTarget;
+    const rows = [
+      ['read', 'Leserechte für Schüler/innen', 'Schülerinnen und Schüler dürfen die Pinnwand und alle Karten ansehen.'],
+      ['comments', 'Kommentare erlauben', 'Schüler/innen können Karten kommentieren.'],
+      ['likes', 'Likes erlauben', 'Schüler/innen können Karten mit „Gefällt mir“ markieren.']
+    ];
+    const body = el('div', {}, el('p', { class: 'muted', text: 'Diese Einstellungen gelten zentral für alle Karten dieser Pinnwand.' }),
+      ...rows.map(([key, title, text]) => {
+        const sw = el('button', { class: 'switch', type: 'button', role: 'switch', id: 'sw-' + key, 'aria-checked': String(S.settings[key]), 'aria-labelledby': 'sl-' + key });
+        sw.append(el('span', { class: 'knob' }));
+        sw.onclick = () => {
+          S.settings[key] = !S.settings[key]; sw.setAttribute('aria-checked', String(S.settings[key]));
+          Store.save(); render(); if (activeId) renderPanel();
+        };
+        return el('div', { class: 'setting' }, el('div', { class: 'grow' }, el('strong', { id: 'sl-' + key, text: title }), el('span', { text })), sw);
+      }),
+      el('p', { class: 'notice', text: 'Tipp: Wechsle oben rechts die Ansicht auf eine Schülerin oder einen Schüler, um die Wirkung zu testen.' }));
+    const m = modal({ title: 'Einstellungen der Pinnwand', body, returnFocus: trigger, footer: el('button', { class: 'btn primary', type: 'button', text: 'Fertig', onclick: () => m.close() }) });
+    $('#sw-read').focus();
+  };
 
   render();
 })();

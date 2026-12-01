@@ -23,6 +23,12 @@ Spalten und Karten lassen sich anlegen, umbenennen (Klick auf den Namen) und lö
 - **Barrierefreiheit:** vollständig per Tastatur bedienbar, Fokus-Falle im Dialog, Fokus kehrt zum auslösenden Button zurück, ARIA-Labels/Live-Regionen, sichtbare Fokusrahmen, kontrastreiche Farben, `prefers-reduced-motion`.
 - **Responsiv:** Auf schmalen Bildschirmen wird das Panel zur Vollbild-Ansicht.
 
+## Rollen, Beschreibung, Interaktion
+- **Nutzer immer sichtbar:** oben rechts steht, wer angemeldet ist (Name + Rolle); im Kartenpanel steht oben, wer die Karte erstellt hat. Auf Karten im Board erscheint der Autor als Avatar mit Namen. Über den Avatar lässt sich in der Demo zwischen Lehrkraft und Schüler/innen wechseln.
+- **Beschreibung mit „i“:** Der Lesetext öffnet sich in einem Modal. Lehrkräfte schreiben ihn dort (mit Formatierung), Schüler/innen lesen ihn in großer, ruhiger Schrift.
+- **Schüler/innen:** nur Leserecht, dazu Likes und Kommentare (eigene Kommentare löschbar).
+- **Zentrale Einstellungen** (Zahnrad, nur Lehrkraft): Leserechte, Kommentare und Likes für die ganze Pinnwand ein-/ausschalten. Ohne Leserecht sehen Schüler/innen einen Hinweis „noch nicht freigegeben“.
+
 ## Hinweise
 - Mikrofonzugriff funktioniert nur über HTTPS bzw. `localhost` (GitHub Pages ist HTTPS).
 - Link-Audio spielt nur, wenn der fremde Server das Einbetten erlaubt.

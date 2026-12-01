@@ -16,6 +16,19 @@ const Store = (() => {
   let state;
   try { state = JSON.parse(localStorage.getItem(KEY)) || defaults(); } catch { state = defaults(); }
 
+  const USERS = [
+    { id: 't', name: 'Dunja S.', initials: 'DS', role: 'Lehrkraft', color: '#e3c767' },
+    { id: 's1', name: 'Anna M.', initials: 'AM', role: 'Schüler/in', color: '#9fd3c7' },
+    { id: 's2', name: 'Ben K.', initials: 'BK', role: 'Schüler/in', color: '#f2a6a0' },
+    { id: 's3', name: 'Clara H.', initials: 'CH', role: 'Schüler/in', color: '#b6b9f0' }
+  ];
+  state.settings = Object.assign({ read: true, comments: true, likes: true }, state.settings);
+  state.columns.forEach(c => c.cards.forEach(k => { k.author = k.author || 't'; k.likes = k.likes || []; k.comments = k.comments || []; }));
+  let userId = localStorage.getItem('bycs-user') || 't';
+  const user = () => USERS.find(u => u.id === userId) || USERS[0];
+  const setUser = id => { userId = id; localStorage.setItem('bycs-user', id); };
+  const userById = id => USERS.find(u => u.id === id) || { id, name: 'Unbekannt', initials: '?', role: '', color: '#ccc' };
+
   const listeners = [];
   let saveTimer;
   function save() {
@@ -60,7 +73,7 @@ const Store = (() => {
 
   return {
     get state() { return state; },
-    uid, save, putBlob, getBlob, delBlob, findCard,
+    uid, save, USERS, user, setUser, userById, putBlob, getBlob, delBlob, findCard,
     onStatus: fn => listeners.push(fn)
   };
 })();
