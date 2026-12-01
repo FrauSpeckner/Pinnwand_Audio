@@ -143,7 +143,7 @@
   const kids = () => Store.USERS.filter(u => u.role !== 'Lehrkraft');
   const doneBy = (card, id) => card.recordings.some(x => x.user === id);
   function subStat(card) {
-    if (!card.submit) return null;
+    if (!card.sub.on) return null;
     const m = me(), n = kids().filter(u => doneBy(card, u.id)).length;
     const txt = isTeacher() ? `Abgabe ${n}/${kids().length}` : doneBy(card, m.id) ? '✔ Abgegeben' : 'Abgabe offen';
     return el('span', { class: 'stat sub' + (!isTeacher() && doneBy(card, m.id) ? ' done' : ''), text: txt });
@@ -195,7 +195,7 @@
     S.columns.splice(S.columns.indexOf(col), 1); Store.save(); render();
   }
   function addCard(col) {
-    const card = { id: Store.uid(), title: '', html: '', author: me().id, likes: [], comments: [], recordings: [] };
+    const card = { id: Store.uid(), title: '', html: '', author: me().id, likes: [], comments: [], recordings: [], sub: { on: false, types: ['audio'], vis: 'own', peer: false } };
     col.cards.push(card); Store.save(); render(); openPanel(card.id, true);
   }
   function deleteCard(id) {
@@ -232,7 +232,7 @@
     panelEl.hidden = false;
     (focusTitle ? $('#card-title') : $('#panel-close')).focus();
     const c = f.card;
-    if (!isTeacher() && c.submit && !doneBy(c, me().id)) setTimeout(() => $('#rec-read')?.click(), 50);
+    if (autoRec(c)) setTimeout(() => $('#sub-open-audio')?.click(), 50);
   }
 
   function closePanel(returnFocus = true) {
@@ -281,10 +281,7 @@
     descBtn.onclick = openDesc;
     const infoBtn = el('button', { class: 'info-btn', type: 'button', 'aria-label': canEdit() ? 'Beschreibung lesen und bearbeiten' : 'Beschreibung lesen', title: 'Beschreibung', text: 'i', onclick: openDesc });
     const interact = el('div', { class: 'interact' });
-    const subSw = el('button', { class: 'switch', type: 'button', role: 'switch', id: 'sw-submit', 'aria-checked': String(!!card.submit), 'aria-labelledby': 'sl-submit'  }, el('span', { class: 'knob' }));
-    subSw.onclick = () => { card.submit = !card.submit; Store.save(); renderPanel().then(() => $('#sw-submit')?.focus()); render(); };
-    const subRow = isTeacher() ? el('div', { class: 'setting submit-row' }, el('div', { class: 'grow' }, el('strong', { id: 'sl-submit', text: 'Abgabe aktivieren' }),
-      el('span', { text: 'Schüler/innen sprechen den Auftrag ein und geben ihre Aufnahme mit einem Klick ab.' })), subSw) : null;
+    const subRow = isTeacher() ? subSettings(card) : null;
 
     panelEl.replaceChildren(...[
       el('div', { class: 'panel-top' },
@@ -311,6 +308,31 @@
     renderInteract(card, interact);
     await renderAudio(card, audioArea, dis);
     if (!isTeacher() && !card.audio?.alt) audioArea.querySelectorAll('#audio-alt, label[for="audio-alt"], #alt-hint').forEach(n => n.remove());
+  }
+
+  function subSettings(card) {
+    const sub = card.sub;
+    const again = (focusSel) => { Store.save(); renderPanel().then(() => $(focusSel)?.focus()); render(); };
+    const sw = (id, on, label, desc, fn, disabled) => {
+      const b = el('button', { class: 'switch', type: 'button', role: 'switch', id, 'aria-checked': String(on), 'aria-labelledby': id + '-l', disabled: !!disabled }, el('span', { class: 'knob' }));
+      b.onclick = fn;
+      return el('div', { class: 'setting' }, el('div', { class: 'grow' }, el('strong', { id: id + '-l', text: label }), el('span', { text: desc })), b);
+    };
+    const wrap = el('div', { class: 'submit-box' },
+      sw('sw-submit', sub.on, 'Abgabe einsammeln', 'Schüler/innen geben auf dieser Karte etwas ab, und du gibst direkt Rückmeldung.', () => { sub.on = !sub.on; again('#sw-submit'); }));
+    if (sub.on) {
+      wrap.append(el('div', { class: 'label', id: 'st-label', text: 'Was dürfen sie abgeben?' }),
+        el('div', { class: 'chips big', role: 'group', 'aria-labelledby': 'st-label' }, Object.keys(TYPES).map(ty => {
+          const on = sub.types.includes(ty);
+          return el('button', { type: 'button', class: 'chip type', id: 'st-' + ty, 'aria-pressed': String(on), html: TYPES[ty].icon() + `<span>${TYPES[ty].label}</span>`,
+            onclick: () => { if (on && sub.types.length === 1) { toast('Mindestens eine Art muss ausgewählt sein.'); return; } sub.types = on ? sub.types.filter(x => x !== ty) : Object.keys(TYPES).filter(x => x === ty || sub.types.includes(x)); again('#st-' + ty); } });
+        })),
+        el('div', { class: 'label', id: 'sv-label', text: 'Wer sieht die Abgaben?' }),
+        el('div', { class: 'seg', role: 'radiogroup', 'aria-labelledby': 'sv-label' }, [['own', 'Nur die eigene'], ['all', 'Alle in der Klasse']].map(([v, l]) =>
+          el('button', { type: 'button', role: 'radio', id: 'sv-' + v, 'aria-checked': String(sub.vis === v), text: l, onclick: () => { sub.vis = v; if (v === 'own') sub.peer = false; again('#sv-' + v); } }))),
+        sw('sw-peer', sub.peer, 'Gegenseitig bewerten', sub.vis === 'all' ? 'Schüler/innen können bei anderen Abgaben ein Herz und einen kurzen Kommentar geben.' : 'Nur möglich, wenn alle Abgaben sichtbar sind.', () => { sub.peer = !sub.peer; again('#sw-peer'); }, sub.vis !== 'all'));
+    }
+    return wrap;
   }
 
   function authorRow(card) {
@@ -341,39 +363,134 @@
     (ed || body).focus();
   }
 
+  const TYPES = {
+    audio: { label: 'Audio', kid: 'Sprechen', icon: () => ICON.audio },
+    video: { label: 'Video', kid: 'Video', icon: () => ICON.video, accept: 'video/*', max: 60 },
+    image: { label: 'Bild', kid: 'Foto', icon: () => ICON.image, accept: 'image/*', max: 20 },
+    file: { label: 'Datei', kid: 'Datei', icon: () => ICON.link, accept: '', max: 30 }
+  };
+  const when = ts => new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const bytes = n => n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+  const autoRec = c => !isTeacher() && c.sub.on && c.sub.types.length === 1 && c.sub.types[0] === 'audio' && !doneBy(c, me().id);
+
+  async function fillContent(s, holder) {
+    const blob = await Store.getBlob(s.blobId);
+    if (!blob || !holder.isConnected) return;
+    const url = URL.createObjectURL(blob);
+    if (s.type === 'audio' || !s.type) {
+      const pl = Audio_.createPlayer(url, { duration: s.duration, label: 'Audio-Abgabe' });
+      recStuff.push({ url, player: pl }); holder.append(pl.node);
+    } else {
+      recStuff.push({ url });
+      if (s.type === 'video') { const v = el('video', { class: 'sub-media', 'aria-label': 'Video-Abgabe', src: url }); v.controls = true; v.setAttribute('playsinline', ''); holder.append(v); }
+      else if (s.type === 'image') holder.append(el('img', { class: 'sub-media', src: url, alt: 'Bild-Abgabe von ' + Store.userById(s.user).name }));
+      else holder.append(el('a', { class: 'file-link', href: url, download: s.name || 'datei', text: `📎 ${s.name || 'Datei'} (${bytes(blob.size)})` }));
+    }
+  }
+
+  function subItem(card, s, box) {
+    const m = me(), u = Store.userById(s.user), own = s.user === m.id, t = isTeacher();
+    const holder = el('div', { class: 'sub-content' });
+    fillContent(s, holder);
+    const refresh = () => { Store.save(); renderInteract(card, box); render(); };
+    const li = el('li', { class: 'comment sub-item' }, avatar(u), el('div', { class: 'comment-body' },
+      el('b', { text: own && !t ? 'Du' : u.name }), el('small', { text: `${TYPES[s.type || 'audio'].label} · ${when(s.ts)}` }),
+      t || own ? el('button', { class: 'x-btn', type: 'button', html: ICON.close, title: 'Abgabe löschen', 'aria-label': `Abgabe von ${u.name} löschen`,
+        onclick: () => { Store.delBlob(s.blobId); card.recordings = card.recordings.filter(x => x !== s); refresh(); } }) : null,
+      holder));
+    const body = li.querySelector('.comment-body');
+    if (t) {
+      const ta = el('textarea', { class: 'input', rows: 2, maxlength: 500, id: 'fb-' + s.id, placeholder: 'Rückmeldung an ' + u.name + ' …' });
+      ta.value = s.feedback || '';
+      ta.oninput = () => { s.feedback = ta.value; Store.save(); };
+      const quick = ['⭐ Super!', '👍 Gut gemacht', '🔁 Versuch es nochmal'].map(q => el('button', { type: 'button', class: 'chip', text: q, onclick: () => { ta.value = q; ta.oninput(); ta.focus(); } }));
+      body.append(el('label', { class: 'label', for: 'fb-' + s.id, text: 'Rückmeldung' }), el('div', { class: 'chips' }, quick), ta);
+    } else if (own && s.feedback) {
+      body.append(el('div', { class: 'feedback', role: 'status' }, el('b', { text: 'Rückmeldung von deiner Lehrkraft' }), el('p', { text: s.feedback })));
+    }
+    if (card.sub.peer) {
+      s.likes = s.likes || []; s.comments = s.comments || [];
+      const liked = s.likes.includes(m.id);
+      const lb = el('button', { class: 'like-btn sm', type: 'button', 'aria-pressed': String(liked), disabled: own && !t, 'aria-label': `Gefällt mir, ${s.likes.length}`, html: ICON2.heart + `<span>${s.likes.length}</span>`,
+        onclick: () => { s.likes = liked ? s.likes.filter(i => i !== m.id) : [...s.likes, m.id]; refresh(); } });
+      body.append(el('div', { class: 'peer' }, lb));
+      if (s.comments.length) body.append(el('ul', { class: 'peer-comments' }, s.comments.map(c => el('li', {}, el('b', { text: (Store.userById(c.user).role === 'Lehrkraft' ? 'DS' : Store.userById(c.user).name) + ': ' }), c.text,
+        t || c.user === m.id ? el('button', { class: 'link-btn', type: 'button', text: 'Löschen', 'aria-label': 'Kommentar löschen', onclick: () => { s.comments = s.comments.filter(x => x !== c); refresh(); } }) : null))));
+      if (!own || t) {
+        const inp = el('input', { class: 'input', maxlength: 200, 'aria-label': 'Kurzer Kommentar zur Abgabe', placeholder: 'Schreibe etwas Nettes …' });
+        const f = el('form', { class: 'comment-form' }, inp, el('button', { class: 'btn', type: 'submit', text: 'Senden' }));
+        f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; s.comments.push({ id: Store.uid(), user: m.id, text: v, ts: Date.now() }); refresh(); };
+        body.append(f);
+      }
+    }
+    return li;
+  }
+
+  function submitFile(type, card, box, trigger) {
+    const T = TYPES[type], m = me();
+    let file = null;
+    const input = el('input', { type: 'file', class: 'sr-only', id: 'sub-file', tabindex: '-1' });
+    if (T.accept) input.accept = T.accept;
+    const msg = el('p', { class: 'field-error', role: 'alert', hidden: true });
+    const prev = el('div', { class: 'sub-preview' });
+    const pick = el('button', { class: 'btn big', type: 'button', html: T[type === 'image' ? 'icon' : 'icon'](), onclick: () => input.click() }, el('span', { text: `${T.label} auswählen` }));
+    const send = el('button', { class: 'btn primary big', type: 'button', text: 'Abgeben', disabled: true });
+    const hint = type === 'video' ? 'Nimm ein Video auf oder wähle eins aus.' : type === 'image' ? 'Mache ein Foto oder wähle ein Bild aus.' : 'Wähle eine Datei von deinem Gerät.';
+    const M = modal({ title: `${T.label} abgeben`, returnFocus: trigger,
+      body: el('div', { class: 'sub-dialog' }, el('p', { class: 'muted', text: hint }), pick, input, msg, prev),
+      footer: send });
+    input.onchange = () => {
+      const f = input.files[0]; if (!f) return;
+      msg.hidden = true; prev.replaceChildren(); file = null; send.disabled = true;
+      if (type === 'image' && !/^image\//.test(f.type)) { msg.textContent = 'Das ist kein Bild. Bitte wähle ein Foto oder Bild.'; msg.hidden = false; return; }
+      if (type === 'video' && !/^video\//.test(f.type)) { msg.textContent = 'Das ist kein Video. Bitte wähle ein Video.'; msg.hidden = false; return; }
+      if (f.size > T.max * 1e6) { msg.textContent = `Die Datei ist zu groß (${bytes(f.size)}). Erlaubt sind ${T.max} MB.`; msg.hidden = false; return; }
+      file = f; send.disabled = false;
+      const u = URL.createObjectURL(f);
+      if (type === 'image') prev.append(el('img', { class: 'sub-media', src: u, alt: 'Vorschau deines Bildes' }));
+      else if (type === 'video') { const v = el('video', { class: 'sub-media', src: u, 'aria-label': 'Vorschau deines Videos' }); v.controls = true; v.setAttribute('playsinline', ''); prev.append(v); }
+      else prev.append(el('p', { class: 'file-link', text: `📎 ${f.name} (${bytes(f.size)})` }));
+      send.focus();
+    };
+    send.onclick = async () => {
+      if (!file) return;
+      await saveSub(card, { type, blob: file, name: file.name, mime: file.type });
+      M.close(); renderInteract(card, box); render(); toast('Abgegeben! 🎉'); document.getElementById('sub-open-' + type)?.focus();
+    };
+    pick.focus();
+  }
+
+  async function saveSub(card, res) {
+    const m = me(), id = Store.uid();
+    await Store.putBlob(id, res.blob);
+    card.recordings.filter(x => x.user === m.id).forEach(x => Store.delBlob(x.blobId));
+    card.recordings = card.recordings.filter(x => x.user !== m.id);
+    card.recordings.push({ id: Store.uid(), user: m.id, type: res.type, blobId: id, name: res.name, mime: res.mime, duration: res.duration, ts: Date.now(), likes: [], comments: [] });
+    Store.save();
+  }
+
   function renderRecordings(card, box) {
-    const m = me();
-    box.append(el('div', { class: 'label', id: 'rc-label', text: card.submit ? `Abgaben (${kids().filter(u => doneBy(card, u.id)).length} von ${kids().length})` : `Einsprechen (${card.recordings.length})` }));
-    const list = el('ul', { class: 'rec-list', 'aria-labelledby': 'rc-label' });
-    box.append(list);
-    card.recordings.forEach(async r => {
-      const u = Store.userById(r.user), blob = await Store.getBlob(r.blobId);
-      if (!blob || !list.isConnected) return;
-      const url = URL.createObjectURL(blob), pl = Audio_.createPlayer(url, { duration: r.duration, label: `Aufnahme von ${u.name}` });
-      recStuff.push({ url, player: pl });
-      list.append(el('li', { class: 'comment' }, avatar(u), el('div', { class: 'comment-body' }, (u.role === 'Lehrkraft' ? null : el('b', { text: u.name })),
-        el('small', { text: new Date(r.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }),
-        isTeacher() || r.user === m.id ? el('button', { class: 'x-btn', type: 'button', html: ICON.close, title: 'Löschen', 'aria-label': `Aufnahme von ${u.name} löschen`, onclick: () => { Store.delBlob(r.blobId); card.recordings = card.recordings.filter(x => x !== r); Store.save(); renderInteract(card, box); } }) : null,
-        pl.node)));
-    });
-    if (isTeacher() && card.submit) {
+    const m = me(), t = isTeacher(), sub = card.sub;
+    const mine = card.recordings.find(x => x.user === m.id);
+    const visible = t || sub.vis === 'all' ? card.recordings : card.recordings.filter(x => x.user === m.id);
+    const done = kids().filter(u => doneBy(card, u.id)).length;
+    box.append(el('div', { class: 'label', id: 'rc-label', text: t ? `Abgaben (${done} von ${kids().length})` : sub.vis === 'all' ? `Abgaben der Klasse (${card.recordings.length})` : 'Deine Abgabe' }));
+    if (t && sub.on) {
       const open = kids().filter(u => !doneBy(card, u.id)).map(u => u.name);
       if (open.length) box.append(el('p', { class: 'muted', text: 'Noch offen: ' + open.join(', ') }));
     }
-    if (!isTeacher()) {
-      const had = card.submit && doneBy(card, m.id);
-      if (had) box.append(el('div', { class: 'done-note', role: 'status', text: '✔ Abgegeben – du kannst sie dir nochmal anhören.' }));
-      const b = el('button', { class: 'btn primary big rec-read', type: 'button', id: 'rec-read', html: ICON.audio + `<span>${card.submit ? (had ? 'Nochmal abgeben' : 'Aufnahme abgeben') : 'Einsprechen'}</span>` });
-      b.onclick = () => Audio_.openDialog({ recordOnly: true, submit: !!card.submit, returnFocus: b, readingText: plain(card.html) ? card.html : '',
-        onSelect: async res => {
-          const id = Store.uid(); await Store.putBlob(id, res.blob);
-          if (card.submit) card.recordings.filter(x => x.user === m.id).forEach(x => Store.delBlob(x.blobId));
-          if (card.submit) card.recordings = card.recordings.filter(x => x.user !== m.id);
-          card.recordings.push({ id: Store.uid(), user: m.id, blobId: id, duration: res.duration, ts: Date.now() });
-          Store.save(); renderInteract(card, box); render(); toast(card.submit ? 'Abgegeben! 🎉' : 'Deine Aufnahme wurde gespeichert.'); document.getElementById('rec-read')?.focus();
-        } });
-      box.append(b);
+    if (!t && sub.on) {
+      if (mine) box.append(el('div', { class: 'done-note', role: 'status', text: '✔ Abgegeben – du kannst sie dir nochmal ansehen.' }));
+      const pick = type => (ev) => {
+        const b = ev.currentTarget;
+        if (type === 'audio') Audio_.openDialog({ recordOnly: true, submit: true, returnFocus: b, readingText: plain(card.html) ? card.html : '',
+          onSelect: async res => { await saveSub(card, { type: 'audio', blob: res.blob, duration: res.duration, mime: res.mime, name: 'Aufnahme' }); renderInteract(card, box); render(); toast('Abgegeben! 🎉'); document.getElementById('sub-open-audio')?.focus(); } });
+        else submitFile(type, card, box, b);
+      };
+      box.append(el('div', { class: 'sub-buttons', role: 'group', 'aria-label': mine ? 'Nochmal abgeben' : 'Abgabe auswählen' },
+        sub.types.map(ty => { const b = el('button', { class: 'sub-btn', type: 'button', id: 'sub-open-' + ty, html: TYPES[ty].icon() }, el('span', { text: mine ? TYPES[ty].kid + ' neu' : TYPES[ty].kid })); b.onclick = pick(ty); return b; })));
     }
+    if (visible.length) box.append(el('ul', { class: 'rec-list', 'aria-labelledby': 'rc-label' }, visible.map(x => subItem(card, x, box))));
   }
 
   function renderInteract(card, box) {
@@ -381,7 +498,7 @@
     box.replaceChildren();
     const { likes, comments } = S.settings;
     const m = me();
-    const showRec = !isTeacher() || card.recordings.length;
+    const showRec = card.sub.on || card.recordings.length;
     if (!likes && !comments && !showRec) { box.hidden = true; return; }
     box.hidden = false;
     if (showRec) renderRecordings(card, box);
@@ -498,7 +615,7 @@
     if (activeId && !canRead()) closePanel(false);
     render(); if (activeId) renderPanel(); renderUser();
     const c = activeId && Store.findCard(activeId)?.card;
-    if (c && !isTeacher() && c.submit && !doneBy(c, me().id)) setTimeout(() => $('#rec-read')?.click(), 50);
+    if (c && autoRec(c)) setTimeout(() => $('#sub-open-audio')?.click(), 50);
   }
   document.querySelectorAll('#role-switch button').forEach(x => x.onclick = () => { switchTo(x.dataset.role === 'Lehrkraft' ? 't' : lastStudent); });
   $('#user-btn').onclick = e => {

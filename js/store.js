@@ -23,7 +23,7 @@ const Store = (() => {
     { id: 's3', name: 'Clara H.', initials: 'CH', role: 'Schüler/in', color: '#b6b9f0' }
   ];
   state.settings = Object.assign({ read: true, comments: true, likes: true, colWidth: 'm' }, state.settings);
-  state.columns.forEach(c => c.cards.forEach(k => { k.author = k.author || 't'; k.likes = k.likes || []; k.comments = k.comments || []; k.recordings = k.recordings || []; }));
+  state.columns.forEach(c => c.cards.forEach(k => { k.author = k.author || 't'; k.likes = k.likes || []; k.comments = k.comments || []; k.recordings = k.recordings || []; k.sub = k.sub || { on: !!k.submit, types: ['audio'], vis: 'own', peer: false }; delete k.submit; }));
   let userId = localStorage.getItem('bycs-user') || 't';
   const user = () => USERS.find(u => u.id === userId) || USERS[0];
   const setUser = id => { userId = id; localStorage.setItem('bycs-user', id); };

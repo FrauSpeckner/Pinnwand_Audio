@@ -37,3 +37,7 @@ Spalten und Karten lassen sich anlegen, umbenennen (Klick auf den Namen) und lö
 
 ## Dateien
 `index.html` · `css/styles.css` · `js/store.js` (Zustand) · `js/audio.js` (Dialog, Recorder, Player) · `js/app.js` (Board, Panel)
+
+## Abgabe einsammeln
+
+Lehrkräfte aktivieren pro Karte „Abgabe einsammeln“ und wählen mit Klick-Chips die erlaubten Arten (Audio, Video, Bild, Datei), wer die Abgaben sieht (nur die eigene oder alle) und ob sich Schüler/innen gegenseitig bewerten dürfen (Herz + Kurzkommentar, nur bei „Alle“). Schüler/innen sehen große Knöpfe (Sprechen, Video, Foto, Datei), geben mit einem Klick ab und können ihre Abgabe löschen oder ersetzen. Die Lehrkraft gibt unter jeder Abgabe direkt Rückmeldung (Schnellauswahl „⭐ Super!“ usw.), die nur die jeweilige Schülerin bzw. der jeweilige Schüler sieht.
