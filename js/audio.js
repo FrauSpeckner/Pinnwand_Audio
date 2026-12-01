@@ -148,7 +148,11 @@ const Audio_ = (() => {
           back ? el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Zurück zur Auswahl', onclick: () => view('choose'), html: '' }) : null,
           el('div', {}, el('h2', { id: 'dlg-title', text: title }), subtitle ? el('p', { class: 'muted', text: subtitle }) : null),
           el('button', { class: 'icon-btn close', type: 'button', 'aria-label': 'Dialog schließen', onclick: close })),
-        el('div', { class: 'dialog-body' }, body));
+        el('div', { class: 'dialog-body' },
+          readingText ? el('div', { class: 'reading-box' }, el('div', { class: 'tiny', id: 'rt-label', text: 'Lesetext' }),
+            el('div', { class: 'reading', tabindex: '0', role: 'region', 'aria-labelledby': 'rt-label', html: readingText })) : null,
+          body));
+      if (readingText) dlg.classList.add('with-text');
       const b = dlg.querySelector('.icon-btn:not(.close)');
       if (b) b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       dlg.querySelector('.close').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -184,11 +188,6 @@ const Audio_ = (() => {
       const supported = navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder;
       const body = el('div', { class: 'rec' });
       shell('Audio aufnehmen', readingText ? 'Lies den Text laut vor.' : 'Sprich direkt in dein Mikrofon.', body, { back: !recordOnly });
-      if (readingText) {
-        dlg.classList.add('with-text');
-        body.append(el('div', { class: 'reading-box' }, el('div', { class: 'tiny', id: 'rt-label', text: 'Lesetext' }),
-          el('div', { class: 'reading', tabindex: '0', role: 'region', 'aria-labelledby': 'rt-label', html: readingText })));
-      }
 
       if (!supported) {
         body.append(errorBox('Aufnahme wird nicht unterstützt', 'Dein Browser oder diese Verbindung erlaubt keine Mikrofonaufnahme (HTTPS nötig). Du kannst stattdessen eine Datei hochladen.', 'upload', 'Datei hochladen'));
