@@ -1,0 +1,32 @@
+# Pinnwand – Audio-Prototyp (ByCS)
+
+Klickbarer, statischer Prototyp der ByCS-Pinnwand mit neuer **Audio-Funktion** auf Karten. Reines HTML/CSS/JS, kein Build-Schritt.
+
+**Live:** https://frauspeckner.github.io/Pinnwand_Audio/
+
+## Ausprobieren
+1. Karte anklicken → Seitenpanel öffnet sich rechts.
+2. Im Bereich „Medien“ auf **Audio** klicken.
+3. Wähle **Aufnehmen**, **Datei hochladen** oder **Link einfügen**.
+
+Spalten und Karten lassen sich anlegen, umbenennen (Klick auf den Namen) und löschen. Der Zustand liegt im `localStorage`, Audio-Dateien in IndexedDB (nur auf diesem Gerät).
+
+## UX-Entscheidungen
+- **Vierter Button statt neuem Konzept:** „Audio“ steht gleichberechtigt neben Bild, Video, Link – gleiche goldene Optik, gleiche Position.
+- **Eine Auswahl, drei klare Wege:** Ein Dialog mit großen Karten (Icon, Titel, Ein-Satz-Erklärung). Jede Quelle hat einen Zurück-Pfeil; Esc geht eine Ebene zurück.
+- **Aufnehmen:** große Zeitanzeige, Pegelanzeige (zeigt, dass das Mikrofon hört), Pause/Fortsetzen, Stopp. Danach Anhören, *Neu aufnehmen* oder *Übernehmen* – nichts wird ungefragt gespeichert. Maximal 5 Minuten.
+- **Fehler mit Ausweg:** Verweigerte Berechtigung, fehlendes Mikrofon oder nicht unterstützter Browser erklären konkret, was zu tun ist, und bieten „Erneut versuchen“ bzw. „Datei hochladen“ an.
+- **Hochladen:** Drag & Drop oder Dateiauswahl; Prüfung auf MP3/M4A/WAV/OGG, max. 25 MB, lesbare Fehlermeldung am Feld.
+- **Link:** Validierung der URL und Prüfung, ob wirklich Audio abspielbar ist.
+- **Im Panel:** Player (Play/Pause, Fortschritt, Zeit, Tempo 0,75–1,5×), editierbare Beschriftung, *Ersetzen*, *Entfernen* mit **Rückgängig**-Hinweis statt Bestätigungsdialog, sowie **Alternativtext/Transkript** für Barrierefreiheit.
+- **Auf der Karte:** kleines Badge mit Lautsprecher-Icon und Dauer; für Screenreader „Enthält Audio, Dauer …“.
+- **Barrierefreiheit:** vollständig per Tastatur bedienbar, Fokus-Falle im Dialog, Fokus kehrt zum auslösenden Button zurück, ARIA-Labels/Live-Regionen, sichtbare Fokusrahmen, kontrastreiche Farben, `prefers-reduced-motion`.
+- **Responsiv:** Auf schmalen Bildschirmen wird das Panel zur Vollbild-Ansicht.
+
+## Hinweise
+- Mikrofonzugriff funktioniert nur über HTTPS bzw. `localhost` (GitHub Pages ist HTTPS).
+- Link-Audio spielt nur, wenn der fremde Server das Einbetten erlaubt.
+- Bild, Video und Link sind im Prototyp nur Attrappen.
+
+## Dateien
+`index.html` · `css/styles.css` · `js/store.js` (Zustand) · `js/audio.js` (Dialog, Recorder, Player) · `js/app.js` (Board, Panel)

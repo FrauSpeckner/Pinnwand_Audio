@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pinnwand – ByCS (Audio-Prototyp)</title>
+  <meta name="description" content="Klickbarer Prototyp: Audio zu Pinnwand-Karten hinzufügen (aufnehmen, hochladen, Link).">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1d33'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='700' text-anchor='middle' fill='%23e3c767' font-family='sans-serif'%3EBy%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#board">Zum Board springen</a>
+  <header class="app-header">
+    <div class="logo" aria-label="ByCS – Bayern Cloud Schule"><span class="logo-by">By</span><span class="logo-cs">CS</span></div>
+    <div class="file-pill"><span class="file-name">Neue Datei (4).ggp</span><span class="file-sep">/</span><span class="file-loc">Persönlich</span></div>
+    <span class="spacer"></span>
+    <div class="hdr-icons" aria-hidden="true">
+      <span class="hdr-ico">⌕</span><span class="hdr-ico">?</span><span class="hdr-ico">⚙</span>
+    </div>
+    <div class="avatar" role="img" aria-label="Angemeldet als DS">DS</div>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <div class="board-bar">
+        <div>
+          <label for="board-title" class="sr-only">Titel der Pinnwand</label>
+          <input id="board-title" class="board-title" maxlength="80" autocomplete="off">
+          <p id="save-status" class="save-status" role="status">Alle Änderungen wurden gespeichert</p>
+        </div>
+      </div>
+      <div id="board" class="board" tabindex="-1"></div>
+    </main>
+    <aside id="panel" class="panel" hidden></aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p style="padding:2rem">Für diese Pinnwand wird JavaScript benötigt.</p></noscript>
+
+  <script src="js/store.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
