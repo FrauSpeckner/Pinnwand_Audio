@@ -231,6 +231,8 @@
     render();
     panelEl.hidden = false;
     (focusTitle ? $('#card-title') : $('#panel-close')).focus();
+    const c = f.card;
+    if (!isTeacher() && c.submit && !doneBy(c, me().id)) setTimeout(() => $('#rec-read')?.click(), 50);
   }
 
   function closePanel(returnFocus = true) {
@@ -345,7 +347,7 @@
       recStuff.push({ url, player: pl });
       list.append(el('li', { class: 'comment' }, avatar(u), el('div', { class: 'comment-body' }, el('b', { text: u.name }),
         el('small', { text: new Date(r.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }),
-        isTeacher() || r.user === m.id ? el('button', { class: 'link-btn', type: 'button', text: 'Löschen', 'aria-label': `Aufnahme von ${u.name} löschen`, onclick: () => { Store.delBlob(r.blobId); card.recordings = card.recordings.filter(x => x !== r); Store.save(); renderInteract(card, box); } }) : null,
+        isTeacher() || r.user === m.id ? el('button', { class: 'x-btn', type: 'button', html: ICON.close, title: 'Löschen', 'aria-label': `Aufnahme von ${u.name} löschen`, onclick: () => { Store.delBlob(r.blobId); card.recordings = card.recordings.filter(x => x !== r); Store.save(); renderInteract(card, box); } }) : null,
         pl.node)));
     });
     if (isTeacher() && card.submit) {
@@ -354,7 +356,7 @@
     }
     if (!isTeacher()) {
       const had = card.submit && doneBy(card, m.id);
-      if (had) box.append(el('div', { class: 'done-note', role: 'status', text: '✔ Super, du hast abgegeben!' }));
+      if (had) box.append(el('div', { class: 'done-note', role: 'status', text: '✔ Abgegeben – du kannst sie dir nochmal anhören.' }));
       const b = el('button', { class: 'btn primary big rec-read', type: 'button', id: 'rec-read', html: ICON.audio + `<span>${card.submit ? (had ? 'Nochmal abgeben' : 'Aufnahme abgeben') : 'Einsprechen'}</span>` });
       b.onclick = () => Audio_.openDialog({ recordOnly: true, submit: !!card.submit, returnFocus: b, readingText: plain(card.html) ? card.html : '',
         onSelect: async res => {

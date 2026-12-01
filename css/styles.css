@@ -138,7 +138,7 @@ textarea.input { resize: vertical; }
 
 /* Dialog */
 .overlay { position: fixed; inset: 0; background: rgba(20,21,40,.55); display: grid; place-items: center; z-index: 80; padding: 16px; }
-.dialog { background: #fff; border-radius: 16px; width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.dialog { background: #fff; border-radius: 16px; width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
 .dialog-head { display: flex; gap: 8px; align-items: flex-start; padding: 18px 18px 0; }
 .dialog-head > div { flex: 1; }
 .dialog-head h2 { margin: 0; font-size: 20px; }
@@ -226,18 +226,18 @@ textarea.input { resize: vertical; }
 .dialog.with-text { display: flex; flex-direction: column; overflow: hidden; }
 .dialog.with-text .dialog-head { flex: none; }
 .dialog.with-text .dialog-body { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: auto; }
-.dialog.with-text .reading-box { flex: 0 1 auto; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; }
+.dialog.with-text .reading-box { flex: 0 1 auto; min-height: 80px; max-height: 32dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .dialog.with-text .rec, .dialog.with-text .options { flex: none; }
-.dialog.kids .reading { font-size: 22px; line-height: 1.6; }
+.dialog.kids .reading { font-size: 20px; line-height: 1.6; }
 .dialog.kids .rec-timer { font-size: 44px; }
-.dialog.kids .rec-start { min-height: 72px; font-size: 22px; border-radius: 999px; padding: 14px 40px; }
-.dialog.kids .btn.big { min-height: 64px; font-size: 20px; border-radius: 999px; }
+.dialog.kids .rec-start { min-height: 52px; font-size: 18px; border-radius: 999px; padding: 14px 40px; }
+.dialog.kids .btn.big { min-height: 48px; font-size: 17px; border-radius: 999px; }
 .dialog.kids .rec-status { font-size: 18px; color: var(--text); }
 .stat.sub { background: var(--gold-light); border-radius: 999px; padding: 1px 8px; color: var(--text); }
 .stat.sub.done { background: #dff3e4; }
 .submit-row { border-top: 1px solid var(--line); margin-top: 16px; border-bottom: 0; }
 .done-note { background: #dff3e4; border-radius: 12px; padding: 12px 14px; font-weight: 700; font-size: 17px; margin-bottom: 12px; }
-.rec-read { width: 100%; min-height: 60px; font-size: 18px; border-radius: 999px; margin-top: 8px; }
+.rec-read { width: 100%; min-height: 48px; font-size: 17px; border-radius: 999px; margin-top: 8px; }
 .rec-list { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 10px; }
 .dialog.wide { width: min(680px, 100%); }
 .interact { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
@@ -263,3 +263,9 @@ textarea.input { resize: vertical; }
 .seg button { border: 0; background: #fff; padding: 8px 14px; font-weight: 600; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button[aria-checked="true"] { background: var(--navy); color: #fff; }
+
+.x-btn { float: right; width: 44px; height: 44px; margin: -8px -8px 0 0; border-radius: 50%; border: 0; background: transparent; color: var(--danger); display: grid; place-items: center; }
+.x-btn:hover { background: #fde8e6; }
+.x-btn svg { width: 22px; height: 22px; }
+.comment-body::after { content: ""; display: block; clear: both; }
+@media (pointer: coarse) { .icon-btn, .tb, .info-btn { min-width: 44px; min-height: 44px; } input, textarea, select { font-size: 16px; } }

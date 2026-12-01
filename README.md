@@ -26,7 +26,7 @@ Spalten und Karten lassen sich anlegen, umbenennen (Klick auf den Namen) und lö
 ## Rollen, Beschreibung, Interaktion
 - **Nutzer immer sichtbar:** oben rechts steht, wer angemeldet ist (Name + Rolle); im Kartenpanel steht oben, wer die Karte erstellt hat. Auf Karten im Board erscheint der Autor als Avatar mit Namen. Über den Avatar lässt sich in der Demo zwischen Lehrkraft und Schüler/innen wechseln.
 - **Beschreibung mit „i“:** Der Auftrag bzw. Lesetext öffnet sich in einem Modal und bleibt beim Aufnehmen sichtbar (lange Texte scrollen im Kasten). Lehrkräfte schreiben ihn dort; Schüler/innen lesen ihn in großer Schrift.
-- **Abgabe (Grundschule):** Lehrkräfte aktivieren pro Karte „Abgabe“. Schüler/innen sehen einen großen Knopf, sprechen mit „Los geht’s!“ → „Fertig“ → Anhören → „Abgeben“. Auf der Karte zeigt „Abgabe 2/3“ den Stand.
+- **Abgabe (Grundschule):** Lehrkräfte aktivieren pro Karte „Abgabe“. Beim Öffnen der Karte erscheint der Aufnahme-Dialog direkt; Schüler/innen können ihre Abgabe wieder anhören und mit dem ✕ löschen. Ablauf: sprechen mit „Los geht’s!“ → „Fertig“ → Anhören → „Abgeben“. Auf der Karte zeigt „Abgabe 2/3“ den Stand.
 - **Schüler/innen:** nur Leserecht, dazu Likes und Kommentare (eigene Kommentare löschbar).
 - **Zentrale Einstellungen** (Zahnrad, nur Lehrkraft): Leserechte, Kommentare und Likes für die ganze Pinnwand ein-/ausschalten. Ohne Leserecht sehen Schüler/innen einen Hinweis „noch nicht freigegeben“.
 
