@@ -186,7 +186,7 @@
     S.columns.splice(S.columns.indexOf(col), 1); Store.save(); render();
   }
   function addCard(col) {
-    const card = { id: Store.uid(), title: '', html: '', author: me().id, likes: [], comments: [] };
+    const card = { id: Store.uid(), title: '', html: '', author: me().id, likes: [], comments: [], recordings: [] };
     col.cards.push(card); Store.save(); render(); openPanel(card.id, true);
   }
   function deleteCard(id) {
@@ -204,7 +204,11 @@
   /* ---------- Panel ---------- */
   let player = null, objUrl = null, editMode = true, lastTrigger = null;
 
+  let recStuff = [];
+  function cleanupRecs() { recStuff.forEach(r => { r.player?.destroy(); r.url && URL.revokeObjectURL(r.url); }); recStuff = []; }
+
   function teardownPlayer() {
+    cleanupRecs();
     player?.destroy(); player = null;
     if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
   }
@@ -316,12 +320,42 @@
     (ed || body).focus();
   }
 
+  function renderRecordings(card, box) {
+    const m = me();
+    box.append(el('div', { class: 'label', id: 'rc-label', text: `Einsprechen (${card.recordings.length})` }));
+    const list = el('ul', { class: 'rec-list', 'aria-labelledby': 'rc-label' });
+    box.append(list);
+    card.recordings.forEach(async r => {
+      const u = Store.userById(r.user), blob = await Store.getBlob(r.blobId);
+      if (!blob || !list.isConnected) return;
+      const url = URL.createObjectURL(blob), pl = Audio_.createPlayer(url, { duration: r.duration, label: `Aufnahme von ${u.name}` });
+      recStuff.push({ url, player: pl });
+      list.append(el('li', { class: 'comment' }, avatar(u), el('div', { class: 'comment-body' }, el('b', { text: u.name }),
+        el('small', { text: new Date(r.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }),
+        isTeacher() || r.user === m.id ? el('button', { class: 'link-btn', type: 'button', text: 'Löschen', 'aria-label': `Aufnahme von ${u.name} löschen`, onclick: () => { Store.delBlob(r.blobId); card.recordings = card.recordings.filter(x => x !== r); Store.save(); renderInteract(card, box); } }) : null,
+        pl.node)));
+    });
+    if (!isTeacher()) {
+      const b = el('button', { class: 'btn primary', type: 'button', id: 'rec-read', html: ICON.audio + '<span>Lesetext einsprechen</span>' });
+      b.onclick = () => Audio_.openDialog({ recordOnly: true, returnFocus: b, readingText: plain(card.html) ? card.html : '',
+        onSelect: async res => {
+          const id = Store.uid(); await Store.putBlob(id, res.blob);
+          card.recordings.push({ id: Store.uid(), user: m.id, blobId: id, duration: res.duration, ts: Date.now() });
+          Store.save(); renderInteract(card, box); toast('Deine Aufnahme wurde gespeichert.'); document.getElementById('rec-read')?.focus();
+        } });
+      box.append(b);
+    }
+  }
+
   function renderInteract(card, box) {
+    cleanupRecs();
     box.replaceChildren();
     const { likes, comments } = S.settings;
-    if (!likes && !comments) { box.hidden = true; return; }
-    box.hidden = false;
     const m = me();
+    const showRec = !isTeacher() || card.recordings.length;
+    if (!likes && !comments && !showRec) { box.hidden = true; return; }
+    box.hidden = false;
+    if (showRec) renderRecordings(card, box);
     if (likes) {
       const liked = card.likes.includes(m.id);
       const b = el('button', { class: 'like-btn', type: 'button', 'aria-pressed': String(liked), 'aria-label': `Gefällt mir, ${card.likes.length} Likes`, html: ICON2.heart + `<span>${card.likes.length}</span>` });
@@ -390,6 +424,7 @@
     const card = Store.findCard(activeId).card;
     Audio_.openDialog({
       returnFocus: trigger,
+      readingText: plain(card.html) ? card.html : '',
       onSelect: async res => {
         const old = card.audio;
         const next = { name: res.name, duration: res.duration || 0, alt: old?.alt || '' };

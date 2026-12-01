@@ -220,6 +220,10 @@ textarea.input { resize: vertical; }
 .desc-preview.empty { color: var(--muted); font-style: italic; }
 .desc-preview p, .desc-preview ul, .desc-preview ol { margin: 0 0 4px; }
 .reading { line-height: 1.7; font-size: 17px; max-height: 50vh; overflow: auto; padding: 4px 2px; }
+.dialog.with-text { width: min(640px, 100%); }
+.reading-box { text-align: left; border: 1.5px solid var(--gold); background: #fffdf3; border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; }
+.reading-box .reading { max-height: 28vh; font-size: 18px; }
+.rec-list { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 10px; }
 .dialog.wide { width: min(680px, 100%); }
 .interact { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
 .like-btn { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 700; }

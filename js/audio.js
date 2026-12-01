@@ -100,7 +100,7 @@ const Audio_ = (() => {
   }
 
   /* ---------- Dialog ---------- */
-  function openDialog({ onSelect, returnFocus }) {
+  function openDialog({ onSelect, returnFocus, readingText = '', recordOnly = false }) {
     let stream, recorder, chunks = [], audioCtx, raf, timerId;
     let elapsed = 0, startedAt = 0, previewUrl = null, recMime = '';
     let current = null; // aktuelle Ansicht für Aufräumen
@@ -131,7 +131,7 @@ const Audio_ = (() => {
     function choose(result) { onSelect(result); close(); }
 
     function onKey(e) {
-      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (current === 'choose') close(); else view('choose'); return; }
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (current === 'choose' || recordOnly) close(); else view('choose'); return; }
       if (e.key !== 'Tab') return;
       const f = [...dlg.querySelectorAll('button, input, a[href], [tabindex]:not([tabindex="-1"])')].filter(n => !n.disabled && n.offsetParent !== null);
       if (!f.length) return;
@@ -183,7 +183,12 @@ const Audio_ = (() => {
     function viewRecord() {
       const supported = navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder;
       const body = el('div', { class: 'rec' });
-      shell('Audio aufnehmen', 'Sprich direkt in dein Mikrofon.', body);
+      shell('Audio aufnehmen', readingText ? 'Lies den Text laut vor.' : 'Sprich direkt in dein Mikrofon.', body, { back: !recordOnly });
+      if (readingText) {
+        dlg.classList.add('with-text');
+        body.append(el('div', { class: 'reading-box' }, el('div', { class: 'tiny', id: 'rt-label', text: 'Lesetext' }),
+          el('div', { class: 'reading', tabindex: '0', role: 'region', 'aria-labelledby': 'rt-label', html: readingText })));
+      }
 
       if (!supported) {
         body.append(errorBox('Aufnahme wird nicht unterstützt', 'Dein Browser oder diese Verbindung erlaubt keine Mikrofonaufnahme (HTTPS nötig). Du kannst stattdessen eine Datei hochladen.', 'upload', 'Datei hochladen'));
@@ -380,7 +385,7 @@ const Audio_ = (() => {
       };
     }
 
-    view('choose');
+    view(recordOnly ? 'record' : 'choose');
   }
 
   return { openDialog, createPlayer, fmt, fmtLong, el };
