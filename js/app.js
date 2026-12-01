@@ -116,6 +116,7 @@
       boardEl.replaceChildren(el('div', { class: 'locked' }, el('h2', { text: 'Diese Pinnwand ist noch nicht freigegeben' }), el('p', { text: 'Deine Lehrkraft hat die Leserechte für Schülerinnen und Schüler noch nicht aktiviert.' })));
       return;
     }
+    $('#share-btn').hidden = !isTeacher();
     boardEl.replaceChildren(...S.columns.map(columnEl));
     if (isTeacher()) boardEl.append(el('div', { class: 'col-add' }, el('button', { class: 'btn gold', type: 'button', id: 'add-col', html: ICON.plus + '<span>Neue Spalte</span>', onclick: addColumn })));
     if (focusAfter) { const t = document.querySelector(focusAfter); if (t) t.focus(); focusAfter = null; }
@@ -151,6 +152,9 @@
     return el('li', { class: 'card' + (card.id === activeId ? ' active' : ''), 'aria-current': card.id === activeId ? 'true' : null }, open, isTeacher() ? more : null);
   }
 
+  const WIDTHS = { s: 230, m: 290, l: 400 };
+  const WLABEL = { s: 'Schmal', m: 'Mittel', l: 'Breit' };
+
   function columnEl(col) {
     const h = el('h2', { class: 'col-title', tabindex: 0, role: 'button', 'aria-label': `Spalte ${col.title} umbenennen`, text: col.title });
     const doRename = () => rename(h, col.title, 'col-title-input', v => { col.title = v; Store.save(); focusAfter = `[data-col="${col.id}"] .col-title`; render(); });
@@ -159,10 +163,13 @@
     const more = el('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `Menü für Spalte ${col.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', html: ICON.dots });
     more.onclick = () => menu(more, [
       { label: 'Umbenennen', fn: doRename },
+      { head: 'Spaltenbreite' },
+      ...Object.keys(WIDTHS).map(k => ({ label: WLABEL[k], current: (col.width || S.settings.colWidth) === k, fn: () => { col.width = k; Store.save(); focusAfter = `[data-col="${col.id}"] .col-title`; render(); } })),
       { label: 'Spalte löschen', danger: true, fn: () => deleteColumn(col) }
     ]);
     const list = el('ul', { class: 'cards', 'aria-label': `Karten in ${col.title}` }, col.cards.map(c => cardEl(col, c)));
-    return el('section', { class: 'column', 'data-col': col.id, 'aria-label': `Spalte ${col.title}` },
+    const w = WIDTHS[col.width || S.settings.colWidth] || WIDTHS.m;
+    return el('section', { class: 'column', style: `--cw:${w}px`, 'data-col': col.id, 'aria-label': `Spalte ${col.title}` },
       el('div', { class: 'col-head' }, h, isTeacher() ? more : null), list,
       isTeacher() ? el('button', { class: 'add-card', type: 'button', html: ICON.plus + '<span>Neue Karte</span>', onclick: () => addCard(col) }) : null);
   }
@@ -432,7 +439,9 @@
     }))]);
   };
 
-  $('#settings-btn').onclick = e => {
+  $('#settings-btn').onclick = openSettings;
+  $('#share-btn').onclick = openSettings;
+  function openSettings(e) {
     const trigger = e.currentTarget;
     const rows = [
       ['read', 'Leserechte für Schüler/innen', 'Schülerinnen und Schüler dürfen die Pinnwand und alle Karten ansehen.'],
@@ -449,10 +458,12 @@
         };
         return el('div', { class: 'setting' }, el('div', { class: 'grow' }, el('strong', { id: 'sl-' + key, text: title }), el('span', { text })), sw);
       }),
+      el('div', { class: 'setting' }, el('div', { class: 'grow' }, el('strong', { id: 'sl-w', text: 'Spaltenbreite' }), el('span', { text: 'Gilt für alle Spalten. Einzelne Spalten lassen sich über deren Drei-Punkte-Menü anpassen.' })),
+        (() => { const g = el('div', { class: 'seg', role: 'radiogroup', 'aria-labelledby': 'sl-w' }, Object.keys(WIDTHS).map(k => el('button', { type: 'button', role: 'radio', 'aria-checked': String(S.settings.colWidth === k), text: WLABEL[k], onclick: () => { S.settings.colWidth = k; S.columns.forEach(c => delete c.width); Store.save(); render(); g.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.textContent === WLABEL[k]))); } }))); return g; })()),
       el('p', { class: 'notice', text: 'Tipp: Wechsle oben rechts die Ansicht auf eine Schülerin oder einen Schüler, um die Wirkung zu testen.' }));
     const m = modal({ title: 'Einstellungen der Pinnwand', body, returnFocus: trigger, footer: el('button', { class: 'btn primary', type: 'button', text: 'Fertig', onclick: () => m.close() }) });
     $('#sw-read').focus();
-  };
+  }
 
   render();
 })();

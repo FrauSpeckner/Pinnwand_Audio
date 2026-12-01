@@ -34,7 +34,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 /* Layout */
 .layout { flex: 1; display: flex; min-height: 0; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.board-bar { padding: 18px 24px 8px; }
+.board-bar { padding: 18px 24px 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .board-title { font-size: 26px; font-weight: 700; border: 2px solid transparent; background: transparent; border-radius: 8px; padding: 2px 8px; margin-left: -8px; width: min(100%, 420px); }
 .board-title:hover { border-color: var(--line); }
 .save-status { margin: 0; color: var(--muted); font-size: 13px; }
@@ -42,7 +42,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .board { flex: 1; display: flex; gap: 16px; align-items: flex-start; padding: 12px 24px 32px; overflow: auto; }
 
 /* Spalten */
-.column { background: var(--col); border-radius: var(--radius); width: 290px; flex: none; padding: 10px; max-height: 100%; display: flex; flex-direction: column; }
+.column { background: var(--col); border-radius: var(--radius); width: var(--cw, 290px); flex: none; padding: 10px; max-height: 100%; display: flex; flex-direction: column; }
 .col-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .col-title { margin: 0; flex: 1; font-size: 16px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: text; overflow-wrap: anywhere; }
 .col-title:hover { background: rgba(0,0,0,.06); }
@@ -239,3 +239,8 @@ textarea.input { resize: vertical; }
 .setting .grow strong { display: block; }
 .setting .grow span { color: var(--muted); font-size: 14px; }
 @media (max-width: 860px) { .user-btn .who { display: none; } .user-btn { padding: 4px; } }
+
+.seg { display: flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: #fff; padding: 8px 14px; font-weight: 600; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-checked="true"] { background: var(--navy); color: #fff; }
