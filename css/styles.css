@@ -269,3 +269,13 @@ textarea.input { resize: vertical; }
 .x-btn svg { width: 22px; height: 22px; }
 .comment-body::after { content: ""; display: block; clear: both; }
 @media (pointer: coarse) { .icon-btn, .tb, .info-btn { min-width: 44px; min-height: 44px; } input, textarea, select { font-size: 16px; } }
+
+.role-switch { display: flex; background: rgba(255,255,255,.12); border-radius: 999px; padding: 3px; margin-right: 10px; }
+.role-switch button { border: 0; background: transparent; color: #fff; font-weight: 600; padding: 8px 14px; border-radius: 999px; min-height: 36px; }
+.role-switch button[aria-pressed="true"] { background: var(--gold); color: var(--navy); }
+.panel-body.student { padding-top: 8px; }
+.s-title { font-size: 24px; margin: 8px 0 14px; overflow-wrap: anywhere; }
+.task-box { border: 1.5px solid var(--gold); background: #fffdf3; border-radius: 14px; padding: 10px 14px; margin-bottom: 16px; }
+.task-box .reading { font-size: 19px; max-height: 40dvh; }
+.panel-body.student .interact { border-top: 0; padding-top: 0; }
+@media (max-width: 520px) { .role-switch button { padding: 6px 10px; font-size: 13px; } }

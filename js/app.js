@@ -281,36 +281,42 @@
     descBtn.onclick = openDesc;
     const infoBtn = el('button', { class: 'info-btn', type: 'button', 'aria-label': canEdit() ? 'Beschreibung lesen und bearbeiten' : 'Beschreibung lesen', title: 'Beschreibung', text: 'i', onclick: openDesc });
     const interact = el('div', { class: 'interact' });
-    const subSw = el('button', { class: 'switch', type: 'button', role: 'switch', id: 'sw-submit', 'aria-checked': String(!!card.submit), 'aria-labelledby': 'sl-submit' });
+    const subSw = el('button', { class: 'switch', type: 'button', role: 'switch', id: 'sw-submit', 'aria-checked': String(!!card.submit), 'aria-labelledby': 'sl-submit'  }, el('span', { class: 'knob' }));
     subSw.onclick = () => { card.submit = !card.submit; Store.save(); renderPanel().then(() => $('#sw-submit')?.focus()); render(); };
     const subRow = isTeacher() ? el('div', { class: 'setting submit-row' }, el('div', { class: 'grow' }, el('strong', { id: 'sl-submit', text: 'Abgabe aktivieren' }),
       el('span', { text: 'Schüler/innen sprechen den Auftrag ein und geben ihre Aufnahme mit einem Klick ab.' })), subSw) : null;
 
-    panelEl.replaceChildren(
+    panelEl.replaceChildren(...[
       el('div', { class: 'panel-top' },
         el('button', { id: 'panel-close', class: 'icon-btn', type: 'button', 'aria-label': 'Karte schließen', html: ICON.close, onclick: () => closePanel() }),
         el('div', { class: 'panel-col', text: col.title }),
         el('span', { class: 'spacer' }),
         isTeacher() ? el('span', { class: 'switch-label', text: 'Bearbeitungsmodus' }) : null, isTeacher() ? toggle : null,
         isTeacher() ? el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Karte löschen', html: ICON.trash, onclick: () => deleteCard(card.id) }) : null),
-      authorRow(card),
+      isTeacher() ? authorRow(card) : null,
+      !isTeacher() ? el('div', { class: 'panel-body student' },
+        el('h2', { class: 's-title', text: card.title || 'Ohne Titel' }),
+        el('div', { class: 'task-box' }, el('div', { class: 'tiny', text: 'Auftrag' }),
+          plain(card.html) ? el('div', { class: 'reading', tabindex: '0', html: card.html }) : el('p', { class: 'muted', text: 'Zu dieser Karte gibt es keinen Auftrag.' })),
+        audioArea, interact) :
       el('div', { class: 'panel-body' },
         el('label', { for: 'card-title', class: 'label', text: 'Titel' }), title,
         isTeacher() || card.audio ? el('div', { class: 'label', id: 'media-label', text: 'Medien' }) : null, isTeacher() ? media : null, audioArea,
         el('div', { class: 'label-row' }, el('span', { class: 'label', text: 'Beschreibung' }), infoBtn), descBtn,
         subRow, interact),
-      el('div', { class: 'panel-foot' }, el('button', { class: 'btn', type: 'button', text: 'Schließen', onclick: () => closePanel() })));
+      el('div', { class: 'panel-foot' }, el('button', { class: 'btn', type: 'button', text: 'Schließen', onclick: () => closePanel() }))].filter(Boolean));
     panelEl.setAttribute('role', 'complementary');
     panelEl.setAttribute('aria-label', 'Karte bearbeiten');
 
     renderInteract(card, interact);
     await renderAudio(card, audioArea, dis);
+    if (!isTeacher() && !card.audio?.alt) audioArea.querySelectorAll('#audio-alt, label[for="audio-alt"], #alt-hint').forEach(n => n.remove());
   }
 
   function authorRow(card) {
     const u = Store.userById(card.author), m = me();
     return el('div', { class: 'author-row' }, avatar(u),
-      el('div', {}, u.role === 'Lehrkraft' ? null : el('div', {}, (u.role === 'Lehrkraft' ? null : el('b', { text: u.name }))), el('small', { text: `Erstellt von · angemeldet als ${m.name}` })),
+      el('div', {}, u.role === 'Lehrkraft' ? null : el('div', {}, (u.role === 'Lehrkraft' ? null : el('b', { text: u.name }))), el('small', { text: 'Erstellt von' })),
       el('span', { class: 'role', text: u.role }));
   }
 
@@ -480,20 +486,26 @@
   /* ---------- Nutzer & Einstellungen ---------- */
   function renderUser() {
     const u = me(), b = $('#user-btn');
-    b.replaceChildren(avatar(u), el('span', { class: 'who' }, u.role === 'Lehrkraft' ? '' : u.name, el('small', { text: u.role })));
+    b.replaceChildren(avatar(u), el('span', { class: 'sr-only', text: `${u.name}, ${u.role}` }));
     b.setAttribute('aria-label', `Angemeldet als ${u.name}, ${u.role}. Ansicht wechseln`);
     $('#settings-btn').hidden = !isTeacher();
+    document.querySelectorAll('#role-switch button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.role === 'Lehrkraft') === isTeacher())));
   }
+  let lastStudent = 's1';
+  function switchTo(id) {
+    Store.setUser(id); editMode = true;
+    if (!isTeacher()) lastStudent = id;
+    if (activeId && !canRead()) closePanel(false);
+    render(); if (activeId) renderPanel(); renderUser();
+    const c = activeId && Store.findCard(activeId)?.card;
+    if (c && !isTeacher() && c.submit && !doneBy(c, me().id)) setTimeout(() => $('#rec-read')?.click(), 50);
+  }
+  document.querySelectorAll('#role-switch button').forEach(x => x.onclick = () => { switchTo(x.dataset.role === 'Lehrkraft' ? 't' : lastStudent); });
   $('#user-btn').onclick = e => {
     const b = e.currentTarget;
     menu(b, [{ head: 'Ansicht wechseln (Demo)' }, ...Store.USERS.map(u => ({
       label: `${u.name} · ${u.role}`, icon: avatar(u), current: u.id === me().id,
-      fn: () => {
-        Store.setUser(u.id); editMode = true;
-        if (activeId && !canRead()) closePanel(false);
-        render(); if (activeId) renderPanel();
-        toast(`Ansicht: ${u.name} (${u.role})`); $('#user-btn').focus();
-      }
+      fn: () => { switchTo(u.id); toast(`Ansicht: ${u.name} (${u.role})`); $('#user-btn').focus(); }
     }))]);
   };
 
