@@ -130,7 +130,7 @@
 
   function authorChip(card) {
     const u = Store.userById(card.author);
-    return el('span', { class: 'stat', title: `Erstellt von ${u.name}`, 'aria-label': `Erstellt von ${u.name}` }, avatar(u, 'sm'), el('span', { 'aria-hidden': 'true', text: u.name }));
+    return el('span', { class: 'stat', title: `Erstellt von ${u.name}`, 'aria-label': `Erstellt von ${u.name}` }, avatar(u, 'sm'), u.role === 'Lehrkraft' ? null : el('span', { 'aria-hidden': 'true', text: u.name }));
   }
   function stats(card) {
     const likes = S.settings.likes && card.likes.length, cm = S.settings.comments && card.comments.length;
@@ -310,7 +310,7 @@
   function authorRow(card) {
     const u = Store.userById(card.author), m = me();
     return el('div', { class: 'author-row' }, avatar(u),
-      el('div', {}, el('div', {}, el('b', { text: u.name })), el('small', { text: `Erstellt von · angemeldet als ${m.name}` })),
+      el('div', {}, u.role === 'Lehrkraft' ? null : el('div', {}, (u.role === 'Lehrkraft' ? null : el('b', { text: u.name }))), el('small', { text: `Erstellt von · angemeldet als ${m.name}` })),
       el('span', { class: 'role', text: u.role }));
   }
 
@@ -345,7 +345,7 @@
       if (!blob || !list.isConnected) return;
       const url = URL.createObjectURL(blob), pl = Audio_.createPlayer(url, { duration: r.duration, label: `Aufnahme von ${u.name}` });
       recStuff.push({ url, player: pl });
-      list.append(el('li', { class: 'comment' }, avatar(u), el('div', { class: 'comment-body' }, el('b', { text: u.name }),
+      list.append(el('li', { class: 'comment' }, avatar(u), el('div', { class: 'comment-body' }, (u.role === 'Lehrkraft' ? null : el('b', { text: u.name })),
         el('small', { text: new Date(r.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }),
         isTeacher() || r.user === m.id ? el('button', { class: 'x-btn', type: 'button', html: ICON.close, title: 'Löschen', 'aria-label': `Aufnahme von ${u.name} löschen`, onclick: () => { Store.delBlob(r.blobId); card.recordings = card.recordings.filter(x => x !== r); Store.save(); renderInteract(card, box); } }) : null,
         pl.node)));
@@ -393,7 +393,7 @@
       box.append(el('ul', { class: 'comments', 'aria-labelledby': 'cm-label' }, card.comments.map(c => {
         const u = Store.userById(c.user);
         return el('li', { class: 'comment' }, avatar(u),
-          el('div', { class: 'comment-body' }, el('b', { text: u.name }), el('small', { text: new Date(c.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }),
+          el('div', { class: 'comment-body' }, (u.role === 'Lehrkraft' ? null : el('b', { text: u.name })), el('small', { text: new Date(c.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }),
             isTeacher() || c.user === m.id ? el('button', { class: 'link-btn', type: 'button', 'aria-label': 'Kommentar löschen', text: 'Löschen', onclick: () => { card.comments = card.comments.filter(x => x !== c); Store.save(); renderInteract(card, box); render(); } }) : null,
             el('div', { text: c.text })));
       })));
@@ -480,7 +480,7 @@
   /* ---------- Nutzer & Einstellungen ---------- */
   function renderUser() {
     const u = me(), b = $('#user-btn');
-    b.replaceChildren(avatar(u), el('span', { class: 'who' }, u.name, el('small', { text: u.role })));
+    b.replaceChildren(avatar(u), el('span', { class: 'who' }, u.role === 'Lehrkraft' ? '' : u.name, el('small', { text: u.role })));
     b.setAttribute('aria-label', `Angemeldet als ${u.name}, ${u.role}. Ansicht wechseln`);
     $('#settings-btn').hidden = !isTeacher();
   }
